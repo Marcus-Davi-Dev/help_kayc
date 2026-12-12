@@ -107,24 +107,24 @@ PARES_CONTRASTE = [
 ]
 
 
-def _canal(c):
+def _canal(c: float):
     c = c / 255.0
     return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
 
 
-def luminancia(rgb):
+def luminancia(rgb: tuple[int, int, int]):
     r, g, b = (_canal(c) for c in rgb[:3])
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
-def contraste(c1, c2):
+def contraste(c1: tuple[int, int, int], c2: tuple[int, int, int]):
     """Razão de contraste WCAG entre duas cores RGB (1 a 21)."""
     a, b = luminancia(c1), luminancia(c2)
     claro, escuro = max(a, b), min(a, b)
     return (claro + 0.05) / (escuro + 0.05)
 
 
-def paleta(nome):
+def paleta(nome: str):
     """Paleta completa (tema + cores fixas). Nome inválido volta ao tema padrão."""
     base = PALETAS.get(nome, PALETAS[TEMA_PADRAO])
     completa = dict(base)
@@ -132,6 +132,6 @@ def paleta(nome):
     return completa
 
 
-def alternar(nome):
+def alternar(nome: str):
     """Devolve o outro tema."""
     return "escuro" if nome == "claro" else "claro"
