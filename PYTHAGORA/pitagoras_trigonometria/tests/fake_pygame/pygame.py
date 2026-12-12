@@ -25,56 +25,56 @@ class error(Exception):
 
 
 class Rect:
-    def __init__(s, *a):
+    def __init__(self, *a):
         if len(a) == 1:
             a = (a[0].x, a[0].y, a[0].w, a[0].h) if isinstance(a[0], Rect) else tuple(a[0])
-        s.x, s.y, s.w, s.h = a
+        self.x, self.y, self.w, self.h = a
     width = property(lambda s: s.w); height = property(lambda s: s.h)
     right = property(lambda s: s.x + s.w); bottom = property(lambda s: s.y + s.h)
     centerx = property(lambda s: s.x + s.w / 2); centery = property(lambda s: s.y + s.h / 2)
     center = property(lambda s: (s.x + s.w / 2, s.y + s.h / 2))
     topleft = property(lambda s: (s.x, s.y)); topright = property(lambda s: (s.x + s.w, s.y))
 
-    def collidepoint(s, *p):
+    def collidepoint(self, *p: tuple[int, int]):
         px, py = p[0] if len(p) == 1 else p
-        return s.x <= px < s.x + s.w and s.y <= py < s.y + s.h
+        return self.x <= px < self.x + self.w and self.y <= py < self.y + self.h
 
-    def inflate(s, a, b):
-        return Rect(s.x - a / 2, s.y - b / 2, s.w + a, s.h + b)
+    def inflate(self, a: float, b: float):
+        return Rect(self.x - a / 2, self.y - b / 2, self.w + a, self.h + b)
 
 
 class Surf:
-    def __init__(s, size=(10, 10), flags=0, texto=None):
-        s.size = size; s.texto = texto
-    def get_size(s): return s.size
-    def copy(s): return Surf(s.size)
-    def blit(s, o, pos, area=None):
+    def __init__(self, size=(10, 10), flags=0, texto: str | None = None):
+        self.size = size; self.texto = texto
+    def get_size(self): return self.size
+    def copy(self): return Surf(self.size)
+    def blit(self, o, pos: tuple[int, int], area: tuple[int, int] | None = None):
         if getattr(o, "texto", None):
             LOG.append((o.texto, pos[0], pos[1], o.size[0]))
-    def fill(s, c): _registrar(c)
-    def set_alpha(s, a): pass
-    def set_clip(s, r): pass
-    def get_clip(s): return Rect(0, 0, 1000, 730)
-    def convert(s): return s
-    def convert_alpha(s): return s
+    def fill(self, c): _registrar(c)
+    def set_alpha(self, a: float): pass
+    def set_clip(self, r: float): pass
+    def get_clip(self): return Rect(0, 0, 1000, 730)
+    def convert(self): return self
+    def convert_alpha(self): return self
 
 
 Surface = Surf
 
 
 class Font:
-    def __init__(s, size, bold):
-        s.size_ = size
+    def __init__(self, size: int, bold: bool):
+        self.size_ = size
         p = "/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf" % ("-Bold" if bold else "")
         try:
-            s.f = ImageFont.truetype(p, size) if ImageFont else None
+            self.f = ImageFont.truetype(p, size) if ImageFont else None
         except OSError:
-            s.f = None
-    def size(s, t):
-        return (int(s.f.getlength(t)) if s.f else int(len(t) * s.size_ * 0.6), int(s.size_ * 1.2))
-    def render(s, t, aa, c):
-        _registrar(c)
-        return Surf(s.size(t), texto=t)
+            self.f = None
+    def size(self, t: str):
+        return (int(self.f.getlength(t)) if self.f else int(len(t) * self.size_ * 0.6), int(self.size_ * 1.2))
+    def render(self, texto: str, antialias: bool, cor: tuple[int, int, int]):
+        _registrar(cor)
+        return Surf(self.size(texto), texto=texto)
 
 
 class font:
@@ -83,7 +83,7 @@ class font:
 
 
 class _D:
-    def __getattr__(s, n):
+    def __getattr__(self, n):
         def desenhar(*a, **k):
             if len(a) > 1:
                 _registrar(a[1])
@@ -119,7 +119,7 @@ class time:
     ticks = 0
     get_ticks = staticmethod(lambda: time.ticks)
     class Clock:
-        def tick(s, f):
+        def tick(self, f):
             time.ticks += 16
             return 16
 
@@ -129,9 +129,9 @@ def quit(): pass
 
 
 class Ev:
-    def __init__(s, type, **k):
-        s.type = type; s.button = 1; s.unicode = ""; s.key = 0; s.pos = (0, 0); s.y = 0
-        s.__dict__.update(k)
+    def __init__(self, type, **k):
+        self.type = type; self.button = 1; self.unicode = ""; self.key = 0; self.pos = (0, 0); self.y = 0
+        self.__dict__.update(k)
 
 
 class event:

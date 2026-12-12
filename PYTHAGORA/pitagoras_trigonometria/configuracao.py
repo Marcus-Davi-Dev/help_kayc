@@ -68,7 +68,7 @@ def caminho_padrao():
     return pasta / "dados.json"
 
 
-def _valor_valido(chave, valor):
+def _valor_valido(chave: str, valor):
     if chave == "qualidade":
         return valor in QUALIDADES
     if chave == "fps":
@@ -102,7 +102,7 @@ def _contador_valido(valor):
     return 0
 
 
-def carregar(caminho, movel=False):
+def carregar(caminho: str | Path, movel = False):
     """Lê o arquivo de dados. Nunca levanta erro por arquivo ausente/corrompido."""
     padrao = Dados(Config.padrao(movel))
     try:
@@ -139,7 +139,7 @@ def carregar(caminho, movel=False):
                  _contador_valido(bruto.get("xp")), respondidas, acertos)
 
 
-def salvar(dados, caminho):
+def salvar(dados, caminho: str | Path):
     """Grava de forma atômica (arquivo temporário + os.replace) para não corromper
     os dados se o app for fechado no meio da gravação. Levanta OSError se falhar."""
     caminho = Path(caminho)
