@@ -130,7 +130,7 @@ def _quebrar_texto(conteudo: str, f: pygame.Font, largura: float):
 def lerp_cor(c1: str | tuple[int, int, int] | tuple[int, ...], c2: str | tuple[int, int, int] | tuple[int, ...], t: float) -> tuple[int, int, int]:
     """[5] Mistura duas cores RGB (t=0 -> c1, t=1 -> c2)."""
     t = max(0.0, min(1.0, t))
-    if len(c1) != 3 or len(c2) != 3:
+    if (len(c1) != 3 and not isinstance(c1, str)) or (len(c2) != 3 and not isinstance(c2, str)):
         raise ValueError
     c1, c2 = C(c1), C(c2)
     return (int(c1[0] + (c2[0] - c1[0]) * t), int(c1[1] + (c2[1] - c1[1]) * t), int(c1[2] + (c2[2] - c1[2]) * t))
@@ -151,8 +151,7 @@ def sombra(tela: pygame.Surface, rect: pygame.Rect, raio=14, alcance=10, intensi
         for i in range(alcance):                 # [2] camadas de fora para dentro
             alfa = int(intensidade * ((i + 1) / alcance) ** 2)
             r = pygame.Rect(i, i, rect.width + 2 * (alcance - i), rect.height + 2 * (alcance - i))
-            print(f"SOMBRA: {_PALETA["SOMBRA"]}")
-            pygame.draw.rect(sup, (*_PALETA["SOMBRA"], alfa), r, border_radius=raio + alcance - i)
+            pygame.draw.rect(sup, (*_PALETA["sombra"], alfa), r, border_radius=raio + alcance - i)
         _cache_sombras[chave] = sup.convert_alpha()
     tela.blit(_cache_sombras[chave], (rect.x - alcance, rect.y - alcance + 4))
 
@@ -160,12 +159,12 @@ def sombra(tela: pygame.Surface, rect: pygame.Rect, raio=14, alcance=10, intensi
 def caixa(tela: pygame.Surface, rect: pygame.Rect, cor: str | tuple[int, int, int] | tuple[int, ...], raio=14, borda=None, largura_borda=2, com_sombra=None):
     """[5] Retângulo arredondado. Cartões brancos grandes ganham sombra automática."""
     rect = pygame.Rect(rect)
-    if len(cor) != 3:
+    if len(cor) != 3 and not isinstance(cor, str):
         raise ValueError
     cor = C(cor)
     borda = C(borda) if borda else None
     if com_sombra is None:                       # [1]
-        com_sombra = cor == _PALETA["PAINEL"] and rect.height >= 50
+        com_sombra = cor == _PALETA["painel"] and rect.height >= 50
     if com_sombra:
         sombra(tela, rect, raio)
     pygame.draw.rect(tela, cor, rect, border_radius=raio)
@@ -312,7 +311,7 @@ def chip(tela: pygame.Surface, conteudo: str, tam: int, cor: str | tuple[int, in
     else:
         x = px - larg / 2
     r = pygame.Rect(int(x), int(py - alt / 2), int(larg), int(alt))
-    caixa(tela, r, _PALETA["PAINEL"], 9, cor, 2, com_sombra=False)
+    caixa(tela, r, _PALETA["painel"], 9, cor, 2, com_sombra=False)
     tela.blit(renderizar(conteudo, tam, True, C(cor)), (r.x + 8, r.y + 3))
 
 
@@ -329,11 +328,11 @@ def desenhar_barra_xp(tela: pygame.Surface, rect: pygame.Rect, xp: float, com_te
     """[5] Barra de XP reutilizável (menu, perfil, quiz). 'xp' pode ser animado (float).
     O texto é desenhado em duas cores recortadas: escuro sobre o âmbar e cor de texto sobre o trilho."""
     p, frac = fracao_xp(xp)
-    caixa(tela, rect, _PALETA["TRILHO"], rect.h // 2, _PALETA["BORDA_SUAVE"], 1, com_sombra=False)
+    caixa(tela, rect, _PALETA["trilho"], rect.h // 2, _PALETA["borda_suave"], 1, com_sombra=False)
     larg = max(rect.h, int(rect.w * frac)) if frac > 0 else 0
     if larg:
-        caixa(tela, pygame.Rect(rect.x, rect.y, larg, rect.h), _PALETA["XP"], rect.h // 2, com_sombra=False)
-        pygame.draw.line(tela, _PALETA["XP_BRILHO"], (rect.x + rect.h // 2, rect.y + 3),
+        caixa(tela, pygame.Rect(rect.x, rect.y, larg, rect.h), _PALETA["xp"], rect.h // 2, com_sombra=False)
+        pygame.draw.line(tela, _PALETA["xp_brilho"], (rect.x + rect.h // 2, rect.y + 3),
                          (rect.x + larg - rect.h // 2, rect.y + 3), 2)         # brilho
     if com_texto and rect.h >= 16:
         if p.xp_necessario:
@@ -341,8 +340,8 @@ def desenhar_barra_xp(tela: pygame.Surface, rect: pygame.Rect, xp: float, com_te
         else:
             texto = "Nível máximo"
         tam = max(11, rect.h - 8)
-        sobre_xp = renderizar(texto, tam, True, _PALETA["TEXTO_SOBRE_XP"])
-        sobre_trilho = renderizar(texto, tam, True, _PALETA["TEXTO"])
+        sobre_xp = renderizar(texto, tam, True, _PALETA["texto_sobre_xp"])
+        sobre_trilho = renderizar(texto, tam, True, _PALETA["texto"])
         w, h = sobre_xp.get_size()
         pos = (rect.centerx - w / 2, rect.centery - h / 2)
         anterior = tela.get_clip()
@@ -361,12 +360,12 @@ def icone_status(tela: pygame.Surface, tipo: str, centro: tuple[float, float], c
     cor = C(cor)
     pygame.draw.circle(tela, cor, (cx, cy), r)
     if tipo == "ok":
-        pygame.draw.lines(tela, _PALETA["SOBRE_COR"], False, [(cx - 9, cy), (cx - 3, cy + 7), (cx + 9, cy - 7)], 4)
+        pygame.draw.lines(tela, _PALETA["sobre_cor"], False, [(cx - 9, cy), (cx - 3, cy + 7), (cx + 9, cy - 7)], 4)
     elif tipo == "erro":
-        pygame.draw.line(tela, _PALETA["SOBRE_COR"], (cx - 7, cy - 7), (cx + 7, cy + 7), 4)
-        pygame.draw.line(tela, _PALETA["SOBRE_COR"], (cx - 7, cy + 7), (cx + 7, cy - 7), 4)
+        pygame.draw.line(tela, _PALETA["sobre_cor"], (cx - 7, cy - 7), (cx + 7, cy + 7), 4)
+        pygame.draw.line(tela, _PALETA["sobre_cor"], (cx - 7, cy + 7), (cx + 7, cy - 7), 4)
     else:
-        escrever(tela, "!", 28, _PALETA["SOBRE_COR"], (cx, cy), True, "centro")
+        escrever(tela, "!", 28, _PALETA["sobre_cor"], (cx, cy), True, "centro")
 
 
 def desenhar_icone(tela: pygame.Surface, nome: str, centro: tuple[float, float], cor: str | tuple[int, int, int], s=20, fundo: str | tuple[int, int, int] | None = None):
@@ -408,7 +407,7 @@ def desenhar_icone(tela: pygame.Surface, nome: str, centro: tuple[float, float],
                              (cx + math.cos(ang) * s * 0.95, cy + math.sin(ang) * s * 0.95), 2)
     elif nome == "lua":                          # tema escuro (crescente)
         pygame.draw.circle(tela, cor, (int(cx), int(cy)), max(4, int(s * 0.72)))
-        pygame.draw.circle(tela, C(fundo) if fundo is not None else _PALETA["PAINEL"],
+        pygame.draw.circle(tela, C(fundo) if fundo is not None else _PALETA["painel"],
                            (int(cx + s * 0.38), int(cy - s * 0.30)), max(3, int(s * 0.62)))
     else:                                        # sair: porta + seta
         pygame.draw.rect(tela, cor, R(cx - s, cy - s * 0.8, s, s * 1.6), 3, border_radius=3)
@@ -451,9 +450,9 @@ def desenhar_logo(tela: pygame.Surface, cx: float, topo: float, escala=1.0, fixo
     do ângulo reto e o "a²" em âmbar. fixo=True usa as cores da identidade escura (para o cabeçalho,
     que é escuro nos dois temas); caso contrário segue o tema atual."""
     if fixo:
-        linha, miolo, marca = _PALETA["LOGO_LINHA"], _PALETA["LOGO_FUNDO"], _PALETA["LOGO_MARCADOR"]
+        linha, miolo, marca = _PALETA["logo_linha"], _PALETA["logo_fundo"], _PALETA["logo_marcador"]
     else:
-        linha, miolo, marca = _PALETA["AZUL"], _PALETA["TRI_FUNDO"], _PALETA["MARCADOR"]
+        linha, miolo, marca = _PALETA["azul"], _PALETA["tri_fundo"], _PALETA["marcador"]
     w, h = 66 * escala, 58 * escala
     A, B, Ce = (cx - w / 2, topo + h), (cx + w / 2, topo + h), (cx - w / 2, topo)
     pygame.draw.polygon(tela, miolo, [A, B, Ce])
@@ -464,7 +463,7 @@ def desenhar_logo(tela: pygame.Surface, cx: float, topo: float, escala=1.0, fixo
     if escala >= 0.8:
         escrever(tela, "a²", int(20 * escala), marca, (cx - w / 2 + w * 0.40, topo + h * 0.62), True, "centro")
         if formula:
-            escrever(tela, "a² + b² = c²", max(12, int(13 * escala)), _PALETA["TEXTO"],
+            escrever(tela, "a² + b² = c²", max(12, int(13 * escala)), _PALETA["texto"],
                      (cx, topo + h + 14 * escala), False, "centro")
 
 
@@ -484,16 +483,16 @@ def desenhar_triangulo(tela: pygame.Surface, area: pygame.Rect, oposto: float, a
     y0 = area.y + m_cima + (area.height - m_cima - m_baixo - alt) / 2 + alt
     A, B, C = (x0, y0), (x0 + larg, y0), (x0, y0 - alt)
 
-    pygame.draw.polygon(tela, _PALETA["TRI_FUNDO"], [A, B, C])
-    pygame.draw.polygon(tela, _PALETA["TRI_LINHA"], [A, B, C], 3)
+    pygame.draw.polygon(tela, _PALETA["tri_fundo"], [A, B, C])
+    pygame.draw.polygon(tela, _PALETA["tri_linha"], [A, B, C], 3)
 
     q = 16                                       # marca do ângulo reto
-    pygame.draw.lines(tela, _PALETA["MARCADOR"], False,
+    pygame.draw.lines(tela, _PALETA["marcador"], False,
                       [(x0 + q, y0), (x0 + q, y0 - q), (x0, y0 - q)], 2)
 
     # rótulos dos lados, em etiquetas para facilitar a leitura
-    chip(tela, rot_adj, tam_fonte, _PALETA["AZUL_ESC"], (x0 + larg / 2, y0 + 30), "centro")
-    chip(tela, rot_op, tam_fonte, _PALETA["VERDE"], (x0 - 14, y0 - alt / 2), "dir")
+    chip(tela, rot_adj, tam_fonte, _PALETA["azul_esc"], (x0 + larg / 2, y0 + 30), "centro")
+    chip(tela, rot_op, tam_fonte, _PALETA["verde"], (x0 - 14, y0 - alt / 2), "dir")
     mx, my = (B[0] + C[0]) / 2, (B[1] + C[1]) / 2
     vx, vy = C[0] - B[0], C[1] - B[1]
     comp = math.hypot(vx, vy)
@@ -501,19 +500,19 @@ def desenhar_triangulo(tela: pygame.Surface, area: pygame.Rect, oposto: float, a
     if nx * (mx - x0) + ny * (my - y0) < 0:      # [1] aponta para fora
         nx, ny = -nx, -ny
     desloc = 24 + len(rot_hip) * tam_fonte * 0.28
-    chip(tela, rot_hip, tam_fonte, _PALETA["LARANJA"], (mx + nx * desloc, my + ny * desloc), "centro")
+    chip(tela, rot_hip, tam_fonte, _PALETA["laranja"], (mx + nx * desloc, my + ny * desloc), "centro")
     for ponto in (A, B, C):                      # [2] vértices
-        pygame.draw.circle(tela, _PALETA["TRI_LINHA"], (int(ponto[0]), int(ponto[1])), 5)
+        pygame.draw.circle(tela, _PALETA["tri_linha"], (int(ponto[0]), int(ponto[1])), 5)
 
     # arco do ângulo θ no vértice B
     if theta is not None:                        # [1]
         visual = math.atan2(alt, larg)
         raio = min(42, larg * 0.5, alt * 0.9)
         arco = pygame.Rect(B[0] - raio, B[1] - raio, 2 * raio, 2 * raio)
-        pygame.draw.arc(tela, _PALETA["ROXO"], arco, math.pi - visual, math.pi, 4)
+        pygame.draw.arc(tela, _PALETA["roxo"], arco, math.pi - visual, math.pi, 4)
         rotulo = rot_theta if rot_theta is not None else f"θ = {formatar_numero(theta, 1)}°"
         if rotulo:
-            chip(tela, rotulo, tam_fonte, _PALETA["ROXO"], (B[0] + 16, B[1] - 22), "esq")
+            chip(tela, rotulo, tam_fonte, _PALETA["roxo"], (B[0] + 16, B[1] - 22), "esq")
 
 
 def desenhar_quadrados(tela: pygame.Surface, area: pygame.Rect):
@@ -527,15 +526,15 @@ def desenhar_quadrados(tela: pygame.Surface, area: pygame.Rect):
     quad_b = [P(0, 0), P(4, 0), P(4, 4), P(0, 4)]          # sobre o cateto 4
     quad_c = [P(0, 0), P(0, -3), P(-3, -3), P(-3, 0)]      # sobre o cateto 3
     quad_h = [P(4, 0), P(0, -3), P(3, -7), P(7, -4)]       # sobre a hipotenusa 5
-    for pontos, cor in ((quad_b, _PALETA["QUAD_VERDE"]), (quad_c, _PALETA["QUAD_LARANJA"]),
-                        (quad_h, _PALETA["QUAD_AZUL"])):
+    for pontos, cor in ((quad_b, _PALETA["quad_verde"]), (quad_c, _PALETA["quad_laranja"]),
+                        (quad_h, _PALETA["quad_azul"])):
         pygame.draw.polygon(tela, cor, pontos)
-        pygame.draw.polygon(tela, _PALETA["TRI_LINHA"], pontos, 2)
-    pygame.draw.polygon(tela, _PALETA["PAINEL"], [P(0, 0), P(4, 0), P(0, -3)])
-    pygame.draw.polygon(tela, _PALETA["TRI_LINHA"], [P(0, 0), P(4, 0), P(0, -3)], 3)
-    escrever(tela, "4² = 16", 20, _PALETA["VERDE"], P(2, 2), True, "centro")
-    escrever(tela, "3² = 9", 20, _PALETA["LARANJA"], P(-1.5, -1.5), True, "centro")
-    escrever(tela, "5² = 25", 20, _PALETA["AZUL_ESC"], P(3.5, -3.5), True, "centro")
+        pygame.draw.polygon(tela, _PALETA["tri_linha"], pontos, 2)
+    pygame.draw.polygon(tela, _PALETA["painel"], [P(0, 0), P(4, 0), P(0, -3)])
+    pygame.draw.polygon(tela, _PALETA["tri_linha"], [P(0, 0), P(4, 0), P(0, -3)], 3)
+    escrever(tela, "4² = 16", 20, _PALETA["verde"], P(2, 2), True, "centro")
+    escrever(tela, "3² = 9", 20, _PALETA["laranja"], P(-1.5, -1.5), True, "centro")
+    escrever(tela, "5² = 25", 20, _PALETA["azul_esc"], P(3.5, -3.5), True, "centro")
 
 
 # =====================================================================
@@ -576,24 +575,24 @@ class Botao:
         base = C(self.cor)
         if not self.ativo:                       # desabilitado
             face = pygame.Rect(r.x, r.y, r.w, r.h)
-            caixa(tela, pygame.Rect(r.x, r.y + 3, r.w, r.h), escurecer(_PALETA["DESAB_FUNDO"], 0.92), 12, com_sombra=False)
-            caixa(tela, face, _PALETA["DESAB_FUNDO"], 12, com_sombra=False)
-            cor_txt, fundo_icone = _PALETA["TEXTO_DESAB"], _PALETA["DESAB_FUNDO"]
+            caixa(tela, pygame.Rect(r.x, r.y + 3, r.w, r.h), escurecer(_PALETA["desab_fundo"], 0.92), 12, com_sombra=False)
+            caixa(tela, face, _PALETA["desab_fundo"], 12, com_sombra=False)
+            cor_txt, fundo_icone = _PALETA["texto_desab"], _PALETA["desab_fundo"]
         elif self.contorno:                      # secundário
-            fundo_icone = lerp_cor(_PALETA["PAINEL"], base, 0.10 + 0.14 * self.hover + (0.10 if apertado else 0))
+            fundo_icone = lerp_cor(_PALETA["painel"], base, 0.10 + 0.14 * self.hover + (0.10 if apertado else 0))
             face = pygame.Rect(r.x, r.y, r.w, r.h)
             caixa(tela, face, fundo_icone, 12, base, 2, com_sombra=False)
             if self.cor_texto is not None:
                 cor_txt = C(self.cor_texto)
             else:
-                cor_txt = _PALETA["TEXTO"] if self.cor == "cinza" else base
+                cor_txt = _PALETA["texto"] if self.cor == "cinza" else base
         else:                                    # primário (preenchido, com "degrau" inferior)
             caixa(tela, pygame.Rect(r.x, r.y + 4, r.w, r.h), escurecer(base, 0.72), 12, com_sombra=False)
             deslocamento = 3 if apertado else -round(2 * self.hover)    # afunda / sobe
             face = pygame.Rect(r.x, r.y + deslocamento, r.w, r.h)
             fundo_icone = lerp_cor(base, escurecer(base, 1.15), self.hover)
             caixa(tela, face, fundo_icone, 12, com_sombra=False)
-            cor_txt = C(self.cor_texto) if self.cor_texto is not None else _PALETA["SOBRE_COR"]
+            cor_txt = C(self.cor_texto) if self.cor_texto is not None else _PALETA["sobre_cor"]
 
         centro_x = face.centerx
         if self.icone:
@@ -649,30 +648,30 @@ class CampoTexto:
                     self.texto = candidato
 
     def desenhar(self, tela: pygame.Surface):
-        escrever(tela, self.rotulo, 18, _PALETA["AZUL_ESC"] if self.ativo else _PALETA["CINZA"],
+        escrever(tela, self.rotulo, 18, _PALETA["azul_esc"] if self.ativo else _PALETA["cinza"],
                  (self.rect.x + 2, self.rect.y - 13), True)
         if self.ativo:                           # brilho de foco
-            caixa(tela, self.rect.inflate(10, 10), lerp_cor(_PALETA["BG"], _PALETA["AZUL"], 0.30), 14, com_sombra=False)
-        caixa(tela, self.rect, _PALETA["CAMPO"], 10, _PALETA["AZUL"] if self.ativo else _PALETA["BORDA_FORTE"], 2, com_sombra=False)
+            caixa(tela, self.rect.inflate(10, 10), lerp_cor(_PALETA["bg"], _PALETA["azul"], 0.30), 14, com_sombra=False)
+        caixa(tela, self.rect, _PALETA["campo"], 10, _PALETA["azul"] if self.ativo else _PALETA["borda_forte"], 2, com_sombra=False)
         if self.texto:
             visivel = self.texto
             while len(visivel) > 1 and not self.cabe(visivel):
                 visivel = visivel[1:]                    # texto antigo longo: mostra o final
-            r = escrever(tela, visivel, 24, _PALETA["TEXTO"], (self.rect.x + 12, self.rect.centery))
+            r = escrever(tela, visivel, 24, _PALETA["texto"], (self.rect.x + 12, self.rect.centery))
             lim = self.area_limpar()
-            pygame.draw.circle(tela, _PALETA["TRILHO"], lim.center, 11)
+            pygame.draw.circle(tela, _PALETA["trilho"], lim.center, 11)
             cx, cy = lim.center
-            pygame.draw.line(tela, _PALETA["CINZA"], (cx - 4, cy - 4), (cx + 4, cy + 4), 2)
-            pygame.draw.line(tela, _PALETA["CINZA"], (cx - 4, cy + 4), (cx + 4, cy - 4), 2)
+            pygame.draw.line(tela, _PALETA["cinza"], (cx - 4, cy - 4), (cx + 4, cy + 4), 2)
+            pygame.draw.line(tela, _PALETA["cinza"], (cx - 4, cy + 4), (cx + 4, cy - 4), 2)
         else:
             r = None
             if self.dica and not self.ativo:     # [1] texto de dica
-                escrever(tela, self.dica, 20, _PALETA["TEXTO_DICA"], (self.rect.x + 12, self.rect.centery))
+                escrever(tela, self.dica, 20, _PALETA["texto_dica"], (self.rect.x + 12, self.rect.centery))
         if self.ativo:
             _estado_cursor["periodico"] = 250   # pede redesenho p/ o cursor piscar
         if self.ativo and (pygame.time.get_ticks() // 500) % 2 == 0:   # cursor piscando
             x = r.right + 2 if r else self.rect.x + 12
-            pygame.draw.line(tela, _PALETA["TEXTO"], (x, self.rect.y + 9), (x, self.rect.bottom - 9), 2)
+            pygame.draw.line(tela, _PALETA["texto"], (x, self.rect.y + 9), (x, self.rect.bottom - 9), 2)
 
 
 def alternar_foco(campos: list[CampoTexto], passo=1):
@@ -743,12 +742,12 @@ class TelaNome(Tela):
     def desenhar(self, tela: pygame.Surface):
         centro = LARGURA_JANELA / 2
         desenhar_logo(tela, centro, 86, 1.7)
-        escrever_espacado(tela, "PYTHAGORA", 46, _PALETA["TITULO"], (centro, 268), 5, True)
-        escrever(tela, "Aprenda. Resolva. Evolua.", 24, _PALETA["AZUL_ESC"], (centro, 312), False, "centro")
+        escrever_espacado(tela, "PYTHAGORA", 46, _PALETA["titulo"], (centro, 268), 5, True)
+        escrever(tela, "Aprenda. Resolva. Evolua.", 24, _PALETA["azul_esc"], (centro, 312), False, "centro")
         self.campo.desenhar(tela)
         self.botao.desenhar(tela)
-        pygame.draw.line(tela, _PALETA["BORDA_SUAVE"], (0, 566), (LARGURA_JANELA, 566), 1)
-        escrever_espacado(tela, "MATEMÁTICA · LÓGICA · DESAFIOS", 18, _PALETA["TEXTO"], (centro, 604), 2)
+        pygame.draw.line(tela, _PALETA["borda_suave"], (0, 566), (LARGURA_JANELA, 566), 1)
+        escrever_espacado(tela, "MATEMÁTICA · LÓGICA · DESAFIOS", 18, _PALETA["texto"], (centro, 604), 2)
 
 
 # ---------------------------------------------------------------------
@@ -798,9 +797,9 @@ class TelaMenu(Tela):
                 self.app.ir("perfil")
 
     def desenhar(self, tela: pygame.Surface):
-        escrever(tela, f"Olá, {self.app.nome}!", T_TITULO, _PALETA["TITULO"], (40, 102), True)
+        escrever(tela, f"Olá, {self.app.nome}!", T_TITULO, _PALETA["titulo"], (40, 102), True)
         escrever(tela, "Escolha uma atividade (ou aperte o número no teclado):",
-                 20, _PALETA["CINZA"], (40, 132))
+                 20, _PALETA["cinza"], (40, 132))
         mouse = pygame.mouse.get_pos()
         for i, (rect, (num, titulo, sub, nome, cor)) in enumerate(self.cartoes):
             cor = C(cor)                                 # nome da cor -> RGB do tema atual
@@ -812,17 +811,17 @@ class TelaMenu(Tela):
             entrada = andamento(self.t0, 0.35, i * 0.04)         # cartões entram em sequência
             r = pygame.Rect(rect.x, rect.y - int(7 * a) + int(18 * (1 - entrada)), rect.w, rect.h)
             sombra(tela, r, 18, 12, 30 + int(22 * a))
-            caixa(tela, r, _PALETA["PAINEL"], 18, lerp_cor(_PALETA["BORDA_CARTAO"], cor, a), 3, com_sombra=False)
+            caixa(tela, r, _PALETA["painel"], 18, lerp_cor(_PALETA["borda_cartao"], cor, a), 3, com_sombra=False)
             pygame.draw.circle(tela, cor, (r.x + 52, r.y + 62), 34)
-            desenhar_icone(tela, nome, (r.x + 52, r.y + 62), _PALETA["SOBRE_COR"])
-            pygame.draw.circle(tela, _PALETA["TRILHO"], (r.right - 28, r.y + 28), 15)       # atalho
-            escrever(tela, num, 18, _PALETA["TEXTO"], (r.right - 28, r.y + 28), True, "centro")
-            escrever_ajustado(tela, titulo, 22, _PALETA["TITULO"], (r.x + 18, r.y + 122), r.w - 36, True)
-            escrever_ajustado(tela, sub, 16, _PALETA["CINZA"], (r.x + 18, r.y + 148), r.w - 36)
-        caixa(tela, pygame.Rect(40, 550, 540, 110), _PALETA["DICA_FUNDO"], 18, _PALETA["LARANJA"])
-        escrever(tela, "Dica: SOH - CAH - TOA", 24, _PALETA["TITULO"], (64, 584), True)
+            desenhar_icone(tela, nome, (r.x + 52, r.y + 62), _PALETA["sobre_cor"])
+            pygame.draw.circle(tela, _PALETA["trilho"], (r.right - 28, r.y + 28), 15)       # atalho
+            escrever(tela, num, 18, _PALETA["texto"], (r.right - 28, r.y + 28), True, "centro")
+            escrever_ajustado(tela, titulo, 22, _PALETA["titulo"], (r.x + 18, r.y + 122), r.w - 36, True)
+            escrever_ajustado(tela, sub, 16, _PALETA["cinza"], (r.x + 18, r.y + 148), r.w - 36)
+        caixa(tela, pygame.Rect(40, 550, 540, 110), _PALETA["dica_fundo"], 18, _PALETA["laranja"])
+        escrever(tela, "Dica: SOH - CAH - TOA", 24, _PALETA["titulo"], (64, 584), True)
         escrever_ajustado(tela, "seno = op/hip  ·  cosseno = adj/hip  ·  tangente = op/adj",
-                          17, _PALETA["TEXTO"], (64, 624), 500)
+                          17, _PALETA["texto"], (64, 624), 500)
 
         # cartão do perfil: nome, nível e barra de XP (clicável)
         c = self.cartao_perfil
@@ -830,13 +829,13 @@ class TelaMenu(Tela):
         self.anim_perfil = animar(self.anim_perfil, 1.0 if sobre else 0.0)
         if sobre:
             _estado_cursor["mao"] = True
-        caixa(tela, c, _PALETA["PAINEL"], 18, lerp_cor(_PALETA["BORDA_CARTAO"], _PALETA["XP"], self.anim_perfil), 3)
-        pygame.draw.circle(tela, _PALETA["XP"], (c.x + 46, c.centery), 28)
-        escrever(tela, self.app.nome[:1].upper(), 28, _PALETA["TEXTO_SOBRE_XP"], (c.x + 46, c.centery), True, "centro")
-        escrever_ajustado(tela, self.app.nome, 20, _PALETA["TITULO"], (c.x + 90, c.y + 30), 250, True)
+        caixa(tela, c, _PALETA["painel"], 18, lerp_cor(_PALETA["borda_cartao"], _PALETA["xp"], self.anim_perfil), 3)
+        pygame.draw.circle(tela, _PALETA["xp"], (c.x + 46, c.centery), 28)
+        escrever(tela, self.app.nome[:1].upper(), 28, _PALETA["texto_sobre_xp"], (c.x + 46, c.centery), True, "centro")
+        escrever_ajustado(tela, self.app.nome, 20, _PALETA["titulo"], (c.x + 90, c.y + 30), 250, True)
         p = progresso.progresso(int(self.app.xp_exibido))
         escrever_ajustado(tela, f"Nível {p.nivel} · {progresso.titulo_do_nivel(p.nivel)}",
-                          15, _PALETA["CINZA"], (c.x + 90, c.y + 54), 250)
+                          15, _PALETA["cinza"], (c.x + 90, c.y + 54), 250)
         desenhar_barra_xp(tela, pygame.Rect(c.x + 90, c.y + 72, 250, 20), self.app.xp_exibido)
 
 
@@ -848,16 +847,16 @@ def desenhar_blocos(tela: pygame.Surface, blocos: tuple[str, str], x: float, y: 
     for tipo, conteudo in blocos:
         if tipo == "p":
             for linha in quebrar_texto(conteudo, fonte(22), larg):
-                escrever(tela, linha, 22, _PALETA["TEXTO"], (x, y), False, "topo")
+                escrever(tela, linha, 22, _PALETA["texto"], (x, y), False, "topo")
                 y += 30
             y += 12
         else:
             r = pygame.Rect(x, y, larg, 56)
-            caixa(tela, r, _PALETA["DICA_FUNDO"], 12, _PALETA["LARANJA"])
+            caixa(tela, r, _PALETA["dica_fundo"], 12, _PALETA["laranja"])
             tam = 30
             while fonte(tam, True).size(conteudo)[0] > larg - 24 and tam > 14:
                 tam -= 1                          # [2] reduz até caber
-            escrever(tela, conteudo, tam, _PALETA["AZUL_ESC"], r.center, True, "centro")
+            escrever(tela, conteudo, tam, _PALETA["azul_esc"], r.center, True, "centro")
             y += 72
     return y
 
@@ -918,12 +917,12 @@ class TelaTeoria(Tela):
 
     def desenhar(self, tela: pygame.Surface):
         pag = PAGINAS_TEORIA[self.pagina]
-        escrever(tela, f"Página {self.pagina + 1} de {len(PAGINAS_TEORIA)}", 18, _PALETA["CINZA"], (40, 92))
-        escrever(tela, pag["titulo"], 32, _PALETA["TITULO"], (40, 124), True)
+        escrever(tela, f"Página {self.pagina + 1} de {len(PAGINAS_TEORIA)}", 18, _PALETA["cinza"], (40, 92))
+        escrever(tela, pag["titulo"], 32, _PALETA["titulo"], (40, 124), True)
         desenhar_blocos(tela, pag["blocos"], 40, 170, 440)
 
         area = pygame.Rect(510, 90, 450, 520)
-        caixa(tela, area, _PALETA["PAINEL"], RAIO_CARTAO)
+        caixa(tela, area, _PALETA["painel"], RAIO_CARTAO)
         visual = pag["visual"]
         if visual == "triangulo":                        # [1]
             desenhar_triangulo(tela, area, 3, 4, "cateto", "cateto", "hipotenusa")
@@ -943,7 +942,7 @@ class TelaTeoria(Tela):
         self.btn_ant.desenhar(tela)
         self.btn_prox.desenhar(tela)
         for i in range(len(PAGINAS_TEORIA)):             # [2] bolinhas de página
-            cor = _PALETA["AZUL"] if i == self.pagina else _PALETA["BORDA_FORTE"]
+            cor = _PALETA["azul"] if i == self.pagina else _PALETA["borda_forte"]
             pygame.draw.circle(tela, cor, (500 - 12 * (len(PAGINAS_TEORIA) - 1) + i * 24, 652), 7)
 
 
@@ -1011,8 +1010,8 @@ class TelaCalculadora(Tela):
     def desenhar(self, tela: pygame.Surface):
         for i, aba in enumerate(self.abas):
             sel = i == self.modo
-            aba.cor = _PALETA["AZUL"] if sel else _PALETA["BORDA_FORTE"]
-            aba.cor_texto = _PALETA["SOBRE_COR"] if sel else _PALETA["TEXTO"]
+            aba.cor = _PALETA["azul"] if sel else _PALETA["borda_forte"]
+            aba.cor_texto = _PALETA["sobre_cor"] if sel else _PALETA["texto"]
             aba.contorno = not sel                       # abas inativas ficam "vazadas"
             aba.desenhar(tela)
         for campo in self.campos:
@@ -1023,27 +1022,27 @@ class TelaCalculadora(Tela):
         # painel de resultados (com faixa colorida: verde = ok, vermelho = erro)
         y = self.y_btn + 64
         painel = pygame.Rect(40, y, 440, 680 - y)
-        caixa(tela, painel, _PALETA["PAINEL"], RAIO_CARTAO)
-        acento = _PALETA["VERMELHO"] if self.erro else _PALETA["VERDE"] if self.res else _PALETA["BORDA_FORTE"]
+        caixa(tela, painel, _PALETA["painel"], RAIO_CARTAO)
+        acento = _PALETA["vermelho"] if self.erro else _PALETA["verde"] if self.res else _PALETA["borda_forte"]
         pygame.draw.rect(tela, acento, (painel.x, painel.y + 12, 6, painel.h - 24), border_radius=3)
         if self.erro:                                    # [1]
-            icone_status(tela, "alerta", (painel.x + 40, painel.y + 42), _PALETA["VERMELHO"])
+            icone_status(tela, "alerta", (painel.x + 40, painel.y + 42), _PALETA["vermelho"])
             for i, l in enumerate(quebrar_texto(self.erro, fonte(22, True), 360)):
-                escrever(tela, l, 22, _PALETA["VERMELHO"], (painel.x + 72, painel.y + 32 + i * 28), True)
+                escrever(tela, l, 22, _PALETA["vermelho"], (painel.x + 72, painel.y + 32 + i * 28), True)
         elif self.res:
             for i, (txt, cor, neg) in enumerate(self.res["linhas"]):
                 escrever(tela, txt, 21, cor, (painel.x + 26, painel.y + 28 + i * 30), neg)
         else:
-            escrever(tela, "O resultado aparece aqui.", 21, _PALETA["CINZA"],
+            escrever(tela, "O resultado aparece aqui.", 21, _PALETA["cinza"],
                      (painel.x + 26, painel.y + 28))
 
         # painel do desenho
         area = pygame.Rect(510, 150, 450, 530)
-        caixa(tela, area, _PALETA["PAINEL"], RAIO_CARTAO)
+        caixa(tela, area, _PALETA["painel"], RAIO_CARTAO)
         if self.res and self.res.get("tri"):
             desenhar_triangulo(tela, area, **self.res["tri"])
         else:
-            escrever(tela, "O triângulo aparece aqui.", 20, _PALETA["CINZA"], area.center, False, "centro")
+            escrever(tela, "O triângulo aparece aqui.", 20, _PALETA["cinza"], area.center, False, "centro")
 
 
 class TelaPitagoras(TelaCalculadora):
@@ -1135,27 +1134,27 @@ class TelaTabela(Tela):
         matriz = tabela_angulos_notaveis()               # [4] matriz 3x4
         cabecalho = ["Ângulo", "seno", "cosseno", "tangente"]
         x0, y0, larg_col, alt_lin = 120, 86, 190, 46
-        caixa(tela, pygame.Rect(x0, y0, larg_col * 4, alt_lin), _PALETA["TABELA_CAB"], 10)
+        caixa(tela, pygame.Rect(x0, y0, larg_col * 4, alt_lin), _PALETA["tabela_cab"], 10)
         for j, titulo in enumerate(cabecalho):           # [2]
-            escrever(tela, titulo, 22, _PALETA["BRANCO_FIXO"], (x0 + j * larg_col + larg_col / 2,
+            escrever(tela, titulo, 22, _PALETA["branco_fixo"], (x0 + j * larg_col + larg_col / 2,
                                                 y0 + alt_lin / 2), True, "centro")
         for i, linha in enumerate(matriz):               # [2] linhas
             y = y0 + (i + 1) * alt_lin
-            pygame.draw.rect(tela, _PALETA["PAINEL"] if i % 2 == 0 else _PALETA["TRILHO"],
+            pygame.draw.rect(tela, _PALETA["painel"] if i % 2 == 0 else _PALETA["trilho"],
                              (x0, y, larg_col * 4, alt_lin))
             for j, valor in enumerate(linha):            # [2] colunas
                 txt = f"{valor}°" if j == 0 else formatar_numero(valor, 4)   # [1]
-                escrever(tela, txt, 22, _PALETA["TEXTO"], (x0 + j * larg_col + larg_col / 2,
+                escrever(tela, txt, 22, _PALETA["texto"], (x0 + j * larg_col + larg_col / 2,
                                                 y + alt_lin / 2), j == 0, "centro")
-        pygame.draw.rect(tela, _PALETA["BORDA_FORTE"],
+        pygame.draw.rect(tela, _PALETA["borda_forte"],
                          (x0, y0, larg_col * 4, alt_lin * 4), 2, border_radius=10)
 
         # um triângulo de hipotenusa 1 para cada ângulo
         for i, linha in enumerate(matriz):
             ang, seno, cosseno, _ = linha
             cartao = pygame.Rect(60 + i * 300, 290, 280, 270)
-            caixa(tela, cartao, _PALETA["PAINEL"], RAIO_CARTAO)
-            escrever(tela, f"θ = {ang}°  (hipotenusa = 1)", 19, _PALETA["TITULO"],
+            caixa(tela, cartao, _PALETA["painel"], RAIO_CARTAO)
+            escrever(tela, f"θ = {ang}°  (hipotenusa = 1)", 19, _PALETA["titulo"],
                      (cartao.centerx, cartao.y + 22), True, "centro")
             desenhar_triangulo(
                 tela, pygame.Rect(cartao.x, cartao.y + 36, cartao.w, cartao.h - 36),
@@ -1166,7 +1165,7 @@ class TelaTabela(Tela):
                 "Note: sen(30°) = cos(60°) e sen(60°) = cos(30°). "
                 "São ângulos complementares!  O cateto oposto vale sen θ (verde) "
                 "e o adjacente vale cos θ (azul).", fonte(20), 860)):
-            escrever(tela, l, 20, _PALETA["TEXTO"], (60, 590 + i * 28), False, "topo")
+            escrever(tela, l, 20, _PALETA["texto"], (60, 590 + i * 28), False, "topo")
 
 
 # ---------------------------------------------------------------------
@@ -1245,56 +1244,56 @@ class TelaTernas(Tela):
         self.scroll = max(0, min(self.scroll, max(0, len(self.ternas) - self.visiveis)))
 
     def desenhar(self, tela: pygame.Surface):
-        escrever(tela, "Hipotenusa máxima", 22, _PALETA["TITULO"], (270, 92), True, "centro")
+        escrever(tela, "Hipotenusa máxima", 22, _PALETA["titulo"], (270, 92), True, "centro")
         for b in self.passos:
             b.desenhar(tela)
-        caixa(tela, self.rect_valor, _PALETA["CAMPO"], 10, _PALETA["BORDA_FORTE"], 2, com_sombra=False)
-        escrever(tela, str(self.limite), 26, _PALETA["AZUL_ESC"], self.rect_valor.center, True, "centro")
-        escrever(tela, f"{len(self.ternas)} ternas com hipotenusa ≤ {self.limite}", 18, _PALETA["TEXTO"],
+        caixa(tela, self.rect_valor, _PALETA["campo"], 10, _PALETA["borda_forte"], 2, com_sombra=False)
+        escrever(tela, str(self.limite), 26, _PALETA["azul_esc"], self.rect_valor.center, True, "centro")
+        escrever(tela, f"{len(self.ternas)} ternas com hipotenusa ≤ {self.limite}", 18, _PALETA["texto"],
                  (270, 168), False, "centro")
 
         # tabela com rolagem
         centros = [80, 190, 310, 430]
-        caixa(tela, pygame.Rect(40, self.Y_TAB - 36, 460, 34), _PALETA["TABELA_CAB"], 8)
+        caixa(tela, pygame.Rect(40, self.Y_TAB - 36, 460, 34), _PALETA["tabela_cab"], 8)
         for cx, t in zip(centros, ["#", "cateto", "cateto", "hipotenusa"]):
-            escrever(tela, t, 18, _PALETA["BRANCO_FIXO"], (cx, self.Y_TAB - 19), True, "centro")
+            escrever(tela, t, 18, _PALETA["branco_fixo"], (cx, self.Y_TAB - 19), True, "centro")
         clip = pygame.Rect(40, self.Y_TAB, 460, self.visiveis * self.ALT_LIN)
         tela.set_clip(clip)
         for k in range(self.scroll, min(len(self.ternas), self.scroll + self.visiveis + 1)):
             a, b, c = self.ternas[k]
             y = self.Y_TAB + (k - self.scroll) * self.ALT_LIN
-            cor_fundo = _PALETA["SEL_LINHA"] if k == self.sel else (_PALETA["PAINEL"] if k % 2 == 0 else _PALETA["TRILHO"])
+            cor_fundo = _PALETA["sel_linha"] if k == self.sel else (_PALETA["painel"] if k % 2 == 0 else _PALETA["trilho"])
             if k != self.sel and pygame.Rect(40, y, 460, self.ALT_LIN).collidepoint(pygame.mouse.get_pos()):
-                cor_fundo = _PALETA["HOVER_LINHA"]
+                cor_fundo = _PALETA["hover_linha"]
                 _estado_cursor["mao"] = True
             pygame.draw.rect(tela, cor_fundo, (40, y, 460, self.ALT_LIN))
             for cx, valor in zip(centros, [k + 1, a, b, c]):
-                escrever(tela, str(valor), 19, _PALETA["TEXTO"], (cx, y + self.ALT_LIN / 2),
+                escrever(tela, str(valor), 19, _PALETA["texto"], (cx, y + self.ALT_LIN / 2),
                          k == self.sel, "centro")
         tela.set_clip(None)
         if len(self.ternas) > self.visiveis:             # [1] barra de rolagem
             trilho = pygame.Rect(506, self.Y_TAB, 8, clip.height)
-            pygame.draw.rect(tela, _PALETA["TRILHO"], trilho, border_radius=4)
+            pygame.draw.rect(tela, _PALETA["trilho"], trilho, border_radius=4)
             prop = self.visiveis / len(self.ternas)
             alt_barra = max(30, clip.height * prop)
             pos = clip.y + (clip.height - alt_barra) * self.scroll / (len(self.ternas) - self.visiveis)
-            pygame.draw.rect(tela, _PALETA["CINZA"], (506, pos, 8, alt_barra), border_radius=4)
+            pygame.draw.rect(tela, _PALETA["cinza"], (506, pos, 8, alt_barra), border_radius=4)
 
         # painel do triângulo selecionado
         a, b, c = self.ternas[self.sel]
         painel = pygame.Rect(540, 90, 420, 440)
-        caixa(tela, painel, _PALETA["PAINEL"], RAIO_CARTAO)
-        escrever(tela, f"Terna ({a}, {b}, {c})", 26, _PALETA["TITULO"], (painel.centerx, painel.y + 30), True, "centro")
+        caixa(tela, painel, _PALETA["painel"], RAIO_CARTAO)
+        escrever(tela, f"Terna ({a}, {b}, {c})", 26, _PALETA["titulo"], (painel.centerx, painel.y + 30), True, "centro")
         desenhar_triangulo(tela, pygame.Rect(painel.x, painel.y + 50, painel.w, painel.h - 100),
                            b, a, str(b), str(a), str(c))
-        escrever(tela, f"{a}² + {b}² = {a * a} + {b * b} = {c * c} = {c}²", 22, _PALETA["VERDE"],
+        escrever(tela, f"{a}² + {b}² = {a * a} + {b * b} = {c * c} = {c}²", 22, _PALETA["verde"],
                  (painel.centerx, painel.bottom - 28), True, "centro")
         if [3, 4, 5] in self.ternas and [6, 8, 10] in self.ternas:     # [1] + [4]
-            caixa(tela, pygame.Rect(540, 550, 420, 120), _PALETA["DICA_FUNDO"], 16, _PALETA["LARANJA"])
+            caixa(tela, pygame.Rect(540, 550, 420, 120), _PALETA["dica_fundo"], 16, _PALETA["laranja"])
             for i, l in enumerate(quebrar_texto(
                     "Curiosidade: (6, 8, 10) é o dobro de (3, 4, 5). Múltiplos de uma "
                     "terna também são ternas!", fonte(20), 380)):
-                escrever(tela, l, 20, _PALETA["TEXTO"], (560, 575 + i * 28), False, "topo")
+                escrever(tela, l, 20, _PALETA["texto"], (560, 575 + i * 28), False, "topo")
 
 
 # ---------------------------------------------------------------------
@@ -1343,7 +1342,7 @@ class TelaQuiz(Tela):
     def nova_questao(self):
         self.tentativa = 1
         self.status = "respondendo"                      # respondendo | acabou
-        self.msg, self.msg_cor = "", _PALETA["TEXTO"]
+        self.msg, self.msg_cor = "", _PALETA["texto"]
         self.campo.texto = ""
         self.campo.ativo = True
         self.btn_acao.texto = "Responder"
@@ -1438,10 +1437,10 @@ class TelaQuiz(Tela):
 
     def desenhar(self, tela: pygame.Surface):
         if self.estado == "config":
-            escrever(tela, "Quantas questões você quer responder?", T_TITULO, _PALETA["TITULO"],
+            escrever(tela, "Quantas questões você quer responder?", T_TITULO, _PALETA["titulo"],
                      (LARGURA_JANELA / 2, 190), True, "centro")
             escrever(tela, f"Escolha de 1 a {len(BANCO_QUESTOES)}. Você tem 2 tentativas por questão.",
-                     20, _PALETA["CINZA"], (LARGURA_JANELA / 2, 225), False, "centro")
+                     20, _PALETA["cinza"], (LARGURA_JANELA / 2, 225), False, "centro")
             for b in self.btn_qtd:
                 b.desenhar(tela)
         elif self.estado == "pergunta":
@@ -1452,19 +1451,19 @@ class TelaQuiz(Tela):
     def desenhar_pergunta(self, tela: pygame.Surface):
         enunciado, _, _, nivel = self.sorteadas[self.i]
         n = len(self.sorteadas)
-        escrever(tela, f"Questão {self.i + 1} de {n}", 24, _PALETA["TITULO"], (80, 106), True)
+        escrever(tela, f"Questão {self.i + 1} de {n}", 24, _PALETA["titulo"], (80, 106), True)
         caixa(tela, pygame.Rect(740, 90, 180, 34), COR_NIVEL[nivel], 17)
-        escrever(tela, nivel, 18, _PALETA["SOBRE_COR"], (830, 107), True, "centro")
-        caixa(tela, pygame.Rect(80, 134, 840, 10), _PALETA["TRILHO"], 5)
+        escrever(tela, nivel, 18, _PALETA["sobre_cor"], (830, 107), True, "centro")
+        caixa(tela, pygame.Rect(80, 134, 840, 10), _PALETA["trilho"], 5)
         caixa(tela, pygame.Rect(80, 134, int(840 * (self.i + (self.status == "acabou")) / n), 10),
-              _PALETA["AZUL"], 5)
+              _PALETA["azul"], 5)
 
-        caixa(tela, pygame.Rect(80, 175, 840, 170), _PALETA["PAINEL"], 18)
+        caixa(tela, pygame.Rect(80, 175, 840, 170), _PALETA["painel"], 18)
         for k, l in enumerate(quebrar_texto(enunciado, fonte(30, True), 780)):
-            escrever(tela, l, 30, _PALETA["TEXTO"], (110, 205 + k * 42), True, "topo")
+            escrever(tela, l, 30, _PALETA["texto"], (110, 205 + k * 42), True, "topo")
 
         # mini barra de XP (sobe em tempo real quando a resposta está certa)
-        escrever(tela, f"Nv {progresso.nivel_do_xp(int(self.app.xp_exibido))}", 18, _PALETA["TITULO"], (330, 106), True)
+        escrever(tela, f"Nv {progresso.nivel_do_xp(int(self.app.xp_exibido))}", 18, _PALETA["titulo"], (330, 106), True)
         desenhar_barra_xp(tela, pygame.Rect(384, 96, 300, 20), self.app.xp_exibido)
 
         desloc = self.deslocamento_erro()
@@ -1472,7 +1471,7 @@ class TelaQuiz(Tela):
         self.campo.desenhar(tela)
         self.campo.rect.x -= desloc
         self.btn_acao.desenhar(tela)
-        escrever(tela, f"Tentativa {self.tentativa} de 2", 18, _PALETA["CINZA"], (920, 424), False, "dir")
+        escrever(tela, f"Tentativa {self.tentativa} de 2", 18, _PALETA["cinza"], (920, 424), False, "dir")
 
         for texto, t0 in list(self.flutuantes):          # "+XP" flutuante
             t = (agora() - t0) / 1.2
@@ -1480,21 +1479,21 @@ class TelaQuiz(Tela):
                 self.flutuantes.remove((texto, t0))
                 continue
             _estado_cursor["animando"] = True
-            cor = lerp_cor(_PALETA["XP"], _PALETA["BG"], round((t ** 2) * 8) / 8)
+            cor = lerp_cor(_PALETA["xp"], _PALETA["bg"], round((t ** 2) * 8) / 8)
             escrever(tela, texto, 28, cor, (830, 432 - 56 * suave_saida(t)), True, "centro")
 
         if self.msg:                                     # [1] feedback com entrada suave
             p = round(andamento(self.t_msg, 0.28) * 6) / 6
             tipo = "ok" if self.msg_cor == "verde" else "alerta" if self.msg_cor == "laranja" else "erro"
-            cor = lerp_cor(_PALETA["BG"], self.msg_cor, p)
+            cor = lerp_cor(_PALETA["bg"], self.msg_cor, p)
             dy = int((1 - p) * 16)
-            caixa(tela, pygame.Rect(80, 466 + dy, 840, 84), lerp_cor(_PALETA["BG"], lerp_cor(_PALETA["PAINEL"], self.msg_cor, 0.10), p),
+            caixa(tela, pygame.Rect(80, 466 + dy, 840, 84), lerp_cor(_PALETA["bg"], lerp_cor(_PALETA["painel"], self.msg_cor, 0.10), p),
                   14, cor, 3, com_sombra=False)
             icone_status(tela, tipo, (124, 508 + dy), cor, 24)
             t_anel = agora() - self.t_msg
             if tipo == "ok" and t_anel < 0.6:            # anel que se expande no acerto
                 _estado_cursor["animando"] = True
-                pygame.draw.circle(tela, lerp_cor(_PALETA["VERDE"], _PALETA["BG"], round(t_anel / 0.6 * 8) / 8),
+                pygame.draw.circle(tela, lerp_cor(_PALETA["verde"], _PALETA["bg"], round(t_anel / 0.6 * 8) / 8),
                                    (124, 508), int(24 + 70 * suave_saida(t_anel / 0.6)), 3)
             linhas = quebrar_texto(self.msg, fonte(26, True), 730)
             y0 = 508 + dy - len(linhas) * 34 / 2
@@ -1504,18 +1503,18 @@ class TelaQuiz(Tela):
     def desenhar_final(self, tela: pygame.Surface):
         total = len(self.sorteadas)
         msg, cor = classificar_desempenho(self.acertos, total)
-        escrever(tela, "Resultado do quiz", T_TITULO, _PALETA["TITULO"], (LARGURA_JANELA / 2, 150), True, "centro")
+        escrever(tela, "Resultado do quiz", T_TITULO, _PALETA["titulo"], (LARGURA_JANELA / 2, 150), True, "centro")
         escrever(tela, f"{self.acertos} de {total}", 80, cor, (LARGURA_JANELA / 2, 250), True, "centro")
-        escrever(tela, "questões corretas", 22, _PALETA["CINZA"], (LARGURA_JANELA / 2, 310), False, "centro")
-        caixa(tela, pygame.Rect(200, 350, 600, 18), _PALETA["TRILHO"], 9)
+        escrever(tela, "questões corretas", 22, _PALETA["cinza"], (LARGURA_JANELA / 2, 310), False, "centro")
+        caixa(tela, pygame.Rect(200, 350, 600, 18), _PALETA["trilho"], 9)
         caixa(tela, pygame.Rect(200, 350, int(600 * self.acertos / total), 18), cor, 9)
         escrever(tela, msg, 26, cor, (LARGURA_JANELA / 2, 408), True, "centro")
         p = progresso.progresso(int(self.app.xp_exibido))
-        escrever(tela, f"+{self.xp_rodada} XP nesta rodada   ·   Nível {p.nivel}", 22, _PALETA["TITULO"],
+        escrever(tela, f"+{self.xp_rodada} XP nesta rodada   ·   Nível {p.nivel}", 22, _PALETA["titulo"],
                  (LARGURA_JANELA / 2, 454), True, "centro")
         desenhar_barra_xp(tela, pygame.Rect(200, 478, 600, 22), self.app.xp_exibido)
         if self.subiu_rodada:
-            escrever(tela, "Você subiu de nível!", 18, _PALETA["LARANJA"], (LARGURA_JANELA / 2, 520), True, "centro")
+            escrever(tela, "Você subiu de nível!", 18, _PALETA["laranja"], (LARGURA_JANELA / 2, 520), True, "centro")
         for b in (self.btn_novo, self.btn_hist, self.btn_menu):
             b.desenhar(tela)
 
@@ -1537,7 +1536,7 @@ class TelaHistorico(Tela):
     def desenhar(self, tela: pygame.Surface):
         historico = self.app.historico
         if len(historico) == 0:                          # [1] lista vazia?
-            escrever(tela, "Você ainda não fez nenhum quiz.", T_TITULO, _PALETA["TITULO"],
+            escrever(tela, "Você ainda não fez nenhum quiz.", T_TITULO, _PALETA["titulo"],
                      (LARGURA_JANELA / 2, 300), True, "centro")
             self.btn_quiz.desenhar(tela)
             return
@@ -1546,19 +1545,19 @@ class TelaHistorico(Tela):
         primeiro = len(historico) - len(recentes) + 1
         for k, (acertos, total) in enumerate(recentes):  # [2]
             y = 120 + k * 46
-            escrever(tela, f"Quiz {primeiro + k}", 22, _PALETA["TEXTO"], (80, y + 14), True)
-            caixa(tela, pygame.Rect(200, y, 600, 28), _PALETA["TRILHO"], 14)
+            escrever(tela, f"Quiz {primeiro + k}", 22, _PALETA["texto"], (80, y + 14), True)
+            caixa(tela, pygame.Rect(200, y, 600, 28), _PALETA["trilho"], 14)
             if acertos > 0:
                 perc = acertos / total
                 caixa(tela, pygame.Rect(200, y, max(28, int(600 * perc)), 28),
-                      _PALETA["VERDE"] if perc >= 0.7 else _PALETA["LARANJA"] if perc >= 0.5 else _PALETA["VERMELHO"], 14)
-            escrever(tela, f"{acertos}/{total}", 22, _PALETA["TEXTO"], (830, y + 14), True)
+                      _PALETA["verde"] if perc >= 0.7 else _PALETA["laranja"] if perc >= 0.5 else _PALETA["vermelho"], 14)
+            escrever(tela, f"{acertos}/{total}", 22, _PALETA["texto"], (830, y + 14), True)
         for acertos, total in historico:
             total_acertos += acertos
             total_questoes += total
         media = total_acertos / total_questoes * 100
-        caixa(tela, pygame.Rect(200, 600, 600, 60), _PALETA["PAINEL"], 16, _PALETA["AZUL"], 3)
-        escrever(tela, f"Aproveitamento geral: {formatar_numero(media, 1)}%", 28, _PALETA["AZUL_ESC"],
+        caixa(tela, pygame.Rect(200, 600, 600, 60), _PALETA["painel"], 16, _PALETA["azul"], 3)
+        escrever(tela, f"Aproveitamento geral: {formatar_numero(media, 1)}%", 28, _PALETA["azul_esc"],
                  (500, 630), True, "centro")
 
 
@@ -1607,58 +1606,58 @@ class TelaPerfil(Tela):
         p = progresso.progresso(int(xp))
 
         # --- painel do jogador -------------------------------------------------
-        caixa(tela, pygame.Rect(40, 92, 560, 250), _PALETA["PAINEL"], RAIO_CARTAO)
-        pygame.draw.circle(tela, _PALETA["XP"], (110, 172), 44)
-        escrever(tela, (d.nome or "?")[:1].upper(), 46, _PALETA["TEXTO_SOBRE_XP"], (110, 172), True, "centro")
-        pygame.draw.circle(tela, _PALETA["BADGE"], (144, 210), 17)
-        escrever(tela, str(p.nivel), 16, _PALETA["BRANCO_FIXO"], (144, 210), True, "centro")
+        caixa(tela, pygame.Rect(40, 92, 560, 250), _PALETA["painel"], RAIO_CARTAO)
+        pygame.draw.circle(tela, _PALETA["xp"], (110, 172), 44)
+        escrever(tela, (d.nome or "?")[:1].upper(), 46, _PALETA["texto_sobre_xp"], (110, 172), True, "centro")
+        pygame.draw.circle(tela, _PALETA["badge"], (144, 210), 17)
+        escrever(tela, str(p.nivel), 16, _PALETA["branco_fixo"], (144, 210), True, "centro")
         self.campo.desenhar(tela)
         self.btn_salvar.desenhar(tela)
         t = agora() - self.t_aviso
         if self.aviso and t < 2.5:                       # aviso que desaparece suavemente
             _estado_cursor["animando"] = True
-            cor = lerp_cor(self.aviso_cor, _PALETA["PAINEL"], round(max(0.0, (t - 1.8) / 0.7) * 6) / 6)
+            cor = lerp_cor(self.aviso_cor, _PALETA["painel"], round(max(0.0, (t - 1.8) / 0.7) * 6) / 6)
             escrever(tela, self.aviso, 17, cor, (192, 216), True)
-        r = escrever(tela, f"Nível {p.nivel}", 32, _PALETA["TITULO"], (190, 252), True)
-        escrever(tela, "· " + progresso.titulo_do_nivel(p.nivel), 22, _PALETA["CINZA"], (r.right + 12, 254))
+        r = escrever(tela, f"Nível {p.nivel}", 32, _PALETA["titulo"], (190, 252), True)
+        escrever(tela, "· " + progresso.titulo_do_nivel(p.nivel), 22, _PALETA["cinza"], (r.right + 12, 254))
         desenhar_barra_xp(tela, pygame.Rect(64, 284, 512, 26), xp)
         if p.xp_necessario:
             faltam = progresso.xp_para_nivel(p.nivel + 1) - int(xp)
-            escrever(tela, f"Faltam {faltam} XP para o nível {p.nivel + 1}", 17, _PALETA["CINZA"], (64, 326))
+            escrever(tela, f"Faltam {faltam} XP para o nível {p.nivel + 1}", 17, _PALETA["cinza"], (64, 326))
         else:
-            escrever(tela, "Você chegou ao nível máximo!", 17, _PALETA["CINZA"], (64, 326))
+            escrever(tela, "Você chegou ao nível máximo!", 17, _PALETA["cinza"], (64, 326))
 
         # --- estatísticas (contagem animada na entrada) ------------------------
-        caixa(tela, pygame.Rect(40, 360, 560, 300), _PALETA["PAINEL"], RAIO_CARTAO)
-        escrever(tela, "Estatísticas", 22, _PALETA["TITULO"], (64, 386), True)
+        caixa(tela, pygame.Rect(40, 360, 560, 300), _PALETA["painel"], RAIO_CARTAO)
+        escrever(tela, "Estatísticas", 22, _PALETA["titulo"], (64, 386), True)
         for i, (rotulo, valor, sufixo) in enumerate(self.estatisticas()):
             x, y = 64 + (i % 2) * 272, 410 + (i // 2) * 126
-            caixa(tela, pygame.Rect(x, y, 240, 108), _PALETA["PAINEL_SUTIL"], 14, com_sombra=False)
+            caixa(tela, pygame.Rect(x, y, 240, 108), _PALETA["painel_sutil"], 14, com_sombra=False)
             mostrado = valor * andamento(self.t0, 0.7, 0.08 * i)
             texto = f"{int(mostrado)}{sufixo}" if valor or sufixo == "" else "—"
             if sufixo == "%" and not d.respondidas:
                 texto = "—"
             escrever(tela, texto, 40, self.CORES_ESTAT[i], (x + 20, y + 44), True)
-            escrever(tela, rotulo, 17, _PALETA["CINZA"], (x + 20, y + 84))
+            escrever(tela, rotulo, 17, _PALETA["cinza"], (x + 20, y + 84))
 
         # --- como ganhar XP + próximos níveis ----------------------------------
-        caixa(tela, pygame.Rect(620, 92, 340, 568), _PALETA["PAINEL"], RAIO_CARTAO)
-        escrever(tela, "Como ganhar XP", 22, _PALETA["TITULO"], (644, 118), True)
-        for k, (nivel, cor) in enumerate((("Fácil", _PALETA["VERDE"]), ("Médio", _PALETA["LARANJA"]), ("Difícil", _PALETA["VERMELHO"]))):
+        caixa(tela, pygame.Rect(620, 92, 340, 568), _PALETA["painel"], RAIO_CARTAO)
+        escrever(tela, "Como ganhar XP", 22, _PALETA["titulo"], (644, 118), True)
+        for k, (nivel, cor) in enumerate((("Fácil", _PALETA["verde"]), ("Médio", _PALETA["laranja"]), ("Difícil", _PALETA["vermelho"]))):
             y = 160 + k * 36
             pygame.draw.circle(tela, cor, (652, y), 7)
-            escrever(tela, f"Questão {nivel.lower()}", 19, _PALETA["TEXTO"], (670, y))
-            escrever(tela, f"+{progresso.xp_da_resposta(nivel)} XP", 19, _PALETA["TITULO"], (936, y), True, "dir")
+            escrever(tela, f"Questão {nivel.lower()}", 19, _PALETA["texto"], (670, y))
+            escrever(tela, f"+{progresso.xp_da_resposta(nivel)} XP", 19, _PALETA["titulo"], (936, y), True, "dir")
         for k, linha in enumerate(quebrar_texto(
                 "Acertar na 2ª tentativa vale metade. Cada questão conta XP uma única vez.", fonte(17), 296)):
-            escrever(tela, linha, 17, _PALETA["CINZA"], (644, 274 + k * 22), False, "topo")
-        pygame.draw.line(tela, _PALETA["DIVISORIA"], (644, 340), (936, 340), 2)
-        escrever(tela, "Próximos níveis", 22, _PALETA["TITULO"], (644, 372), True)
+            escrever(tela, linha, 17, _PALETA["cinza"], (644, 274 + k * 22), False, "topo")
+        pygame.draw.line(tela, _PALETA["divisoria"], (644, 340), (936, 340), 2)
+        escrever(tela, "Próximos níveis", 22, _PALETA["titulo"], (644, 372), True)
         for k, n in enumerate(range(p.nivel + 1, min(p.nivel + 5, progresso.NIVEL_MAXIMO + 1))):
             y = 416 + k * 56
-            escrever(tela, f"Nível {n}", 20, _PALETA["TEXTO"], (644, y), True)
-            escrever(tela, f"{progresso.xp_para_nivel(n)} XP", 20, _PALETA["XP"], (936, y), True, "dir")
-            escrever(tela, progresso.titulo_do_nivel(n), 15, _PALETA["CINZA"], (644, y + 22))
+            escrever(tela, f"Nível {n}", 20, _PALETA["texto"], (644, y), True)
+            escrever(tela, f"{progresso.xp_para_nivel(n)} XP", 20, _PALETA["xp"], (936, y), True, "dir")
+            escrever(tela, progresso.titulo_do_nivel(n), 15, _PALETA["cinza"], (644, y + 22))
 
 
 class TecladoVirtual:
@@ -1754,16 +1753,16 @@ class TelaConfig(Tela):
             self.confirmar_apagar = False
 
     def desenhar(self, tela: pygame.Surface):
-        caixa(tela, pygame.Rect(40, 92, 920, 456), _PALETA["PAINEL"], RAIO_CARTAO)
+        caixa(tela, pygame.Rect(40, 92, 920, 456), _PALETA["painel"], RAIO_CARTAO)
         cfg = self.app.dados.config
         for rotulo, chave, itens, descricao, botoes, y in self.grupos:   # [2]
-            escrever(tela, rotulo, 22, _PALETA["TITULO"], (64, y + 16), True)
+            escrever(tela, rotulo, 22, _PALETA["titulo"], (64, y + 16), True)
             for k, linha in enumerate(quebrar_texto(descricao, fonte(15), 290)[:3]):
-                escrever(tela, linha, 15, _PALETA["CINZA"], (64, y + 42 + k * 18), False, "topo")
+                escrever(tela, linha, 15, _PALETA["cinza"], (64, y + 42 + k * 18), False, "topo")
             for botao, (_, valor) in zip(botoes, itens):
                 escolhido = getattr(cfg, chave) == valor
-                botao.cor = _PALETA["AZUL"] if escolhido else _PALETA["BORDA_FORTE"]
-                botao.cor_texto = _PALETA["SOBRE_COR"] if escolhido else _PALETA["TEXTO"]
+                botao.cor = _PALETA["azul"] if escolhido else _PALETA["borda_forte"]
+                botao.cor_texto = _PALETA["sobre_cor"] if escolhido else _PALETA["texto"]
                 botao.contorno = not escolhido
                 botao.desenhar(tela)
         self.btn_apagar.texto = ("Toque de novo para confirmar" if self.confirmar_apagar
@@ -1772,8 +1771,8 @@ class TelaConfig(Tela):
         self.btn_apagar.desenhar(tela)
         for k, linha in enumerate(quebrar_texto(
                 f"Seus dados são salvos em: {self.app.caminho_dados}", fonte(15), 900)):
-            escrever(tela, linha, 15, _PALETA["CINZA"], (LARGURA_JANELA / 2, 626 + k * 18), False, "centro")
-        escrever(tela, "Pythagora  ·  Aprenda. Resolva. Evolua.", 15, _PALETA["AZUL_ESC"],
+            escrever(tela, linha, 15, _PALETA["cinza"], (LARGURA_JANELA / 2, 626 + k * 18), False, "centro")
+        escrever(tela, "Pythagora  ·  Aprenda. Resolva. Evolua.", 15, _PALETA["azul_esc"],
                  (LARGURA_JANELA / 2, 676), True, "centro")
 
 
@@ -1900,7 +1899,7 @@ class App:
         if TEMA_ATIVO != cfg.tema or not getattr(self, "tema_pronto", False):
             aplicar_tema(cfg.tema)                       # troca imediata, sem reiniciar
             _cache_sombras.clear()                       # sombra depende da cor do tema
-            self.faixa_cabecalho = gradiente_vertical(LARGURA_JANELA, TOPO, _PALETA["CAB_TOPO"], _PALETA["CAB_BASE"])
+            self.faixa_cabecalho = gradiente_vertical(LARGURA_JANELA, TOPO, _PALETA["cab_topo"], _PALETA["cab_base"])
             self.sombra_cabecalho = self.criar_sombra_cabecalho()
             self.veu = None
             self.anterior = None
@@ -1928,7 +1927,7 @@ class App:
         """[5] Faixa translúcida sob o cabeçalho (cor da sombra depende do tema)."""
         sup = pygame.Surface((LARGURA_JANELA, 8), pygame.SRCALPHA)
         for i in range(8):                               # [2]
-            pygame.draw.line(sup, (*_PALETA["SOMBRA"], int(45 * (1 - i / 8) ** 2)), (0, i), (LARGURA_JANELA, i))
+            pygame.draw.line(sup, (*_PALETA["sombra"], int(45 * (1 - i / 8) ** 2)), (0, i), (LARGURA_JANELA, i))
         return sup.convert_alpha()
 
     def criar_fundo(self):
@@ -1936,16 +1935,16 @@ class App:
         modo = PERFIL["fundo"]
         if modo == "solido":
             fundo = pygame.Surface((LARGURA_JANELA, ALTURA_JANELA))
-            fundo.fill(_PALETA["BG"])
+            fundo.fill(_PALETA["bg"])
             return _converter(fundo)
-        fundo = gradiente_vertical(LARGURA_JANELA, ALTURA_JANELA, _PALETA["FUNDO_TOPO"], _PALETA["FUNDO_BASE"])
+        fundo = gradiente_vertical(LARGURA_JANELA, ALTURA_JANELA, _PALETA["fundo_topo"], _PALETA["fundo_base"])
         if modo == "decorado":
             base = ALTURA_JANELA - RODAPE
             for pontos in ([(LARGURA_JANELA, base), (LARGURA_JANELA - 460, base),
                             (LARGURA_JANELA, base - 330)],
                            [(0, base), (300, base), (0, base - 220)]):
-                pygame.draw.polygon(fundo, _PALETA["FUNDO_DECO"], pontos)
-                pygame.draw.polygon(fundo, _PALETA["FUNDO_DECO_BORDA"], pontos, 3)
+                pygame.draw.polygon(fundo, _PALETA["fundo_deco"], pontos)
+                pygame.draw.polygon(fundo, _PALETA["fundo_deco_borda"], pontos, 3)
         return fundo
 
     # ----- navegação -------------------------------------------------
@@ -2062,16 +2061,16 @@ class App:
             sobre = r.collidepoint(pygame.mouse.get_pos())
             if sobre:
                 _estado_cursor["mao"] = True
-            caixa(j, r, _PALETA["CHIP_HOVER"] if sobre else _PALETA["CHIP"], 18, com_sombra=False)
-            pygame.draw.circle(j, _PALETA["LARANJA"], (r.x + 20, r.centery), 13)
-            escrever(j, nome[:1].upper(), 15, _PALETA["SOBRE_COR"], (r.x + 20, r.centery), True, "centro")
-            escrever(j, nome, 18, _PALETA["BRANCO_FIXO"], (r.x + 42, r.centery), True)
-            pygame.draw.rect(j, _PALETA["XP"], (r.right - larg_nivel - 6, r.y + 7, larg_nivel, 22), border_radius=11)
-            escrever(j, nivel, 14, _PALETA["TEXTO_SOBRE_XP"], (r.right - 6 - larg_nivel / 2, r.centery), True, "centro")
-        escrever(j, LEGENDA_CABECALHO.get(self.chave, "PYTHAGORA"), 12, _PALETA["CAB_LEGENDA"], (70, 19), True)
+            caixa(j, r, _PALETA["chip_hover"] if sobre else _PALETA["chip"], 18, com_sombra=False)
+            pygame.draw.circle(j, _PALETA["laranja"], (r.x + 20, r.centery), 13)
+            escrever(j, nome[:1].upper(), 15, _PALETA["sobre_cor"], (r.x + 20, r.centery), True, "centro")
+            escrever(j, nome, 18, _PALETA["branco_fixo"], (r.x + 42, r.centery), True)
+            pygame.draw.rect(j, _PALETA["xp"], (r.right - larg_nivel - 6, r.y + 7, larg_nivel, 22), border_radius=11)
+            escrever(j, nivel, 14, _PALETA["texto_sobre_xp"], (r.right - 6 - larg_nivel / 2, r.centery), True, "centro")
+        escrever(j, LEGENDA_CABECALHO.get(self.chave, "PYTHAGORA"), 12, _PALETA["cab_legenda"], (70, 19), True)
         titulo = TITULOS_ESPECIAIS.get(self.chave, self.tela_atual.titulo)
         if titulo is not None:
-            escrever_ajustado(j, titulo, 26, _PALETA["BRANCO_FIXO"], (70, 42), limite - 16 - 70, True)   # nunca invade a etiqueta
+            escrever_ajustado(j, titulo, 26, _PALETA["branco_fixo"], (70, 42), limite - 16 - 70, True)   # nunca invade a etiqueta
         self.btn_tema.texto = tema.ROTULOS[TEMA_ATIVO]                    # indicador do tema ativo
         self.btn_tema.icone = "sol" if TEMA_ATIVO == "claro" else "lua"
         for b in self.botoes_cab:
@@ -2080,10 +2079,10 @@ class App:
     def desenhar_rodape(self):
         j = self.janela
         y = ALTURA_JANELA - RODAPE
-        pygame.draw.rect(j, _PALETA["RODAPE_FUNDO"], (0, y, LARGURA_JANELA, RODAPE))
-        pygame.draw.line(j, _PALETA["RODAPE_LINHA"], (0, y), (LARGURA_JANELA, y), 1)
-        escrever(j, DICAS.get(self.chave, ""), 16, _PALETA["CINZA"], (20, y + RODAPE / 2))
-        escrever(j, "F11: tela cheia", 16, _PALETA["CINZA"], (LARGURA_JANELA - 20, y + RODAPE / 2), False, "dir")
+        pygame.draw.rect(j, _PALETA["rodape_fundo"], (0, y, LARGURA_JANELA, RODAPE))
+        pygame.draw.line(j, _PALETA["rodape_linha"], (0, y), (LARGURA_JANELA, y), 1)
+        escrever(j, DICAS.get(self.chave, ""), 16, _PALETA["cinza"], (20, y + RODAPE / 2))
+        escrever(j, "F11: tela cheia", 16, _PALETA["cinza"], (LARGURA_JANELA - 20, y + RODAPE / 2), False, "dir")
 
     def mostrar_nivel(self, nivel: int):
         """[5] Dispara o banner "subiu de nível" (com poucas partículas, se a qualidade permitir)."""
@@ -2122,11 +2121,11 @@ class App:
         y = TOPO + 14 - (1 - entra) * 120 - sai * 120
         r = pygame.Rect(290, int(y), 420, 88)
         sombra(j, r, 20, 12, 50)
-        caixa(j, r, _PALETA["BANNER"], 20, _PALETA["XP"], 3, com_sombra=False)
-        pygame.draw.circle(j, _PALETA["XP"], (r.x + 52, r.centery), 32)
-        escrever(j, str(a["nivel"]), 34, _PALETA["TEXTO_SOBRE_XP"], (r.x + 52, r.centery), True, "centro")
-        escrever(j, "SUBIU DE NÍVEL!", 20, _PALETA["XP"], (r.x + 100, r.y + 30), True)
-        escrever_ajustado(j, progresso.titulo_do_nivel(a["nivel"]), 24, _PALETA["BRANCO_FIXO"], (r.x + 100, r.y + 60), 300, True)
+        caixa(j, r, _PALETA["banner"], 20, _PALETA["xp"], 3, com_sombra=False)
+        pygame.draw.circle(j, _PALETA["xp"], (r.x + 52, r.centery), 32)
+        escrever(j, str(a["nivel"]), 34, _PALETA["texto_sobre_xp"], (r.x + 52, r.centery), True, "centro")
+        escrever(j, "SUBIU DE NÍVEL!", 20, _PALETA["xp"], (r.x + 100, r.y + 30), True)
+        escrever_ajustado(j, progresso.titulo_do_nivel(a["nivel"]), 24, _PALETA["branco_fixo"], (r.x + 100, r.y + 60), 300, True)
 
     def desenhar_quadro(self):
         _estado_cursor["mao"] = False                    # os componentes preenchem durante o desenho
@@ -2144,7 +2143,7 @@ class App:
             else:                                        # primeira tela: véu claro
                 if self.veu is None:                     # criado uma única vez
                     self.veu = _converter(pygame.Surface((LARGURA_JANELA, ALTURA_JANELA - TOPO - RODAPE)))
-                    self.veu.fill(_PALETA["BG"])
+                    self.veu.fill(_PALETA["bg"])
                 self.veu.set_alpha(int(self.fade))
                 self.janela.blit(self.veu, (0, TOPO))
             self.fade = max(0, self.fade - 255 * _estado_cursor["dt"] / 0.2)
