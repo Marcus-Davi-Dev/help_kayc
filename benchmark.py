@@ -29,6 +29,8 @@ AQUECIMENTO, QUADROS = 40, 400
 
 def carregar_modulo(caminho):
     spec = importlib.util.spec_from_file_location("app_" + str(abs(hash(caminho))), caminho)
+    if spec is None:
+        raise ModuleNotFoundError
     modulo = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = modulo
     spec.loader.exec_module(modulo)
