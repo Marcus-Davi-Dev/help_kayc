@@ -9,6 +9,7 @@ Progressão simples e previsível:
 Nada aqui altera fórmulas, respostas ou regras matemáticas: só conta o que o aluno já fez.
 """
 from dataclasses import dataclass
+from configuracao import Dados
 
 NIVEL_MAXIMO = 99
 XP_BASE = {"Fácil": 10, "Médio": 20, "Difícil": 30}
@@ -18,17 +19,17 @@ TITULOS = [(1, "Iniciante"), (3, "Aprendiz"), (5, "Explorador"), (8, "Calculista
            (12, "Mestre dos Catetos"), (18, "Mestre de Pitágoras")]
 
 
-def custo_nivel(n):
+def custo_nivel(n: int):
     """XP necessário para sair do nível n e chegar ao n+1."""
     return 50 + 25 * (n - 1)
 
 
-def xp_para_nivel(n):
+def xp_para_nivel(n: int):
     """XP total acumulado necessário para ALCANÇAR o nível n (nível 1 = 0 XP)."""
     return 50 * (n - 1) + 25 * (n - 1) * (n - 2) // 2
 
 
-def nivel_do_xp(xp):
+def nivel_do_xp(xp: int):
     n = 1
     while n < NIVEL_MAXIMO and xp >= xp_para_nivel(n + 1):
         n += 1
@@ -43,7 +44,7 @@ class Progresso:
     fracao: float          # 0..1 para a barra de XP
 
 
-def progresso(xp):
+def progresso(xp: float):
     xp = max(0, int(xp))
     n = nivel_do_xp(xp)
     if n >= NIVEL_MAXIMO:
@@ -53,7 +54,7 @@ def progresso(xp):
     return Progresso(n, dentro, necessario, dentro / necessario)
 
 
-def titulo_do_nivel(n):
+def titulo_do_nivel(n: int):
     titulo = TITULOS[0][1]
     for minimo, nome in TITULOS:
         if n >= minimo:
@@ -61,7 +62,7 @@ def titulo_do_nivel(n):
     return titulo
 
 
-def xp_da_resposta(dificuldade, tentativa=1):
+def xp_da_resposta(dificuldade: str, tentativa=1):
     """XP de uma resposta CORRETA. Na 2ª tentativa vale metade (mínimo 1)."""
     base = XP_BASE.get(dificuldade, XP_PADRAO)
     return base if tentativa <= 1 else max(1, base // 2)
@@ -78,11 +79,13 @@ class Resultado:
         return self.nivel_depois > self.nivel_antes
 
 
-def registrar_resposta(dados, acertou, dificuldade=None, tentativa=1):
+# nesse caso, dados seria do tipo Dados, só que ele foi declarado no app_pygame.py e eu não quero
+# arriscar um circular import chato aqui
+def registrar_resposta(dados: Dados, acertou: bool, dificuldade=None, tentativa=1):
     """Atualiza o perfil com UMA resposta finalizada (chame uma única vez por questão).
     'dados' precisa ter os atributos xp, respondidas e acertos (ver configuracao.Dados)."""
     antes = nivel_do_xp(dados.xp)
-    ganho = xp_da_resposta(dificuldade, tentativa) if acertou else 0
+    ganho = xp_da_resposta(dificuldade if dificuldade is not None else "Fácil", tentativa) if acertou else 0
     dados.respondidas += 1
     if acertou:
         dados.acertos += 1

@@ -8,13 +8,13 @@ original em console, apenas movido para este módulo.
 """
 import math
 
-def formatar_numero(valor, casas=2):
+def formatar_numero(valor: float, casas=2):
     """[5] [3] Converte número em texto no padrão brasileiro (vírgula decimal)."""
     texto = f"{valor:.{casas}f}"
     return texto.replace(".", ",")
 
 
-def ler_positivo(txt, rotulo):
+def ler_positivo(txt: str, rotulo: str):
     """[5] [1] [3] Converte o texto de um campo em número positivo.
     Retorna (valor, None) se der certo ou (None, mensagem_de_erro)."""
     t = txt.strip().replace(",", ".")            # [3] aceita vírgula decimal
@@ -29,12 +29,12 @@ def ler_positivo(txt, rotulo):
     return valor, None
 
 
-def calcular_hipotenusa(cateto_a, cateto_b):
+def calcular_hipotenusa(cateto_a: float, cateto_b: float):
     """[5] Teorema de Pitágoras: a² = b² + c²  ->  a = √(b² + c²)."""
     return math.sqrt(cateto_a ** 2 + cateto_b ** 2)
 
 
-def calcular_cateto(hipotenusa, cateto_conhecido):
+def calcular_cateto(hipotenusa: float, cateto_conhecido: float):
     """[5] [1] Descobre o cateto que falta: c = √(a² − b²).
     Retorna None quando o triângulo é impossível."""
     if hipotenusa <= cateto_conhecido:
@@ -42,14 +42,14 @@ def calcular_cateto(hipotenusa, cateto_conhecido):
     return math.sqrt(hipotenusa ** 2 - cateto_conhecido ** 2)
 
 
-def eh_triangulo_retangulo(lado1, lado2, lado3):
+def eh_triangulo_retangulo(lado1: float, lado2: float, lado3: float):
     """[5] [4] [1] Verifica se três lados formam um triângulo retângulo."""
     lados = sorted([lado1, lado2, lado3])        # [4] lista ordenada
     menor, medio, maior = lados
     return math.isclose(menor ** 2 + medio ** 2, maior ** 2, rel_tol=1e-9)
 
 
-def calcular_razoes(cateto_oposto, cateto_adjacente):
+def calcular_razoes(cateto_oposto: float, cateto_adjacente: float):
     """[5] Hipotenusa, seno, cosseno, tangente e ângulo (em graus)."""
     hipotenusa = calcular_hipotenusa(cateto_oposto, cateto_adjacente)
     return {
@@ -61,7 +61,7 @@ def calcular_razoes(cateto_oposto, cateto_adjacente):
     }
 
 
-def lados_por_angulo(angulo_graus, hipotenusa):
+def lados_por_angulo(angulo_graus: float, hipotenusa: float):
     """[5] oposto = h·sen(θ)  e  adjacente = h·cos(θ)."""
     radianos = math.radians(angulo_graus)
     oposto = hipotenusa * math.sin(radianos)
@@ -69,7 +69,7 @@ def lados_por_angulo(angulo_graus, hipotenusa):
     return oposto, adjacente
 
 
-def gerar_ternas_pitagoricas(limite):
+def gerar_ternas_pitagoricas(limite: int):
     """[5] [2] [4] Gera ternas pitagóricas (a, b, c) com c <= limite (matriz)."""
     ternas = []
     for a in range(1, limite + 1):
@@ -91,7 +91,7 @@ def tabela_angulos_notaveis():
     return matriz
 
 
-def classificar_desempenho(acertos, total):
+def classificar_desempenho(acertos: int, total: int):
     """[5] [1] Devolve (mensagem, nível) conforme o percentual de acertos."""
     percentual = acertos / total * 100
     if percentual == 100:
