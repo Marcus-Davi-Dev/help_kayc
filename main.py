@@ -10,7 +10,6 @@ Linguagem: Python 3  |  Biblioteca: pygame
 
 import logging
 import math
-from pathlib import Path
 import random
 
 import pygame
@@ -55,7 +54,7 @@ TITULOS_ESPECIAIS = {"menu": "Pythagora"}
 class App:
     """[5] Controla a janela, a tela atual, as configurações e os dados salvos."""
 
-    def __init__(self, caminho_dados: str | Path | None = None):
+    def __init__(self, caminho_dados: str | None = None):
         pygame.init()
         pygame.key.set_repeat(400, 50)
         pygame.display.set_caption("Pythagora")
