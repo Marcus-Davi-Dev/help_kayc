@@ -1683,8 +1683,8 @@ class TecladoVirtual:
                 self.botoes.append(Botao(rect, rotulo, cor, tam=24))
 
     def desenhar(self, tela: pygame.Surface):
-        pygame.draw.rect(tela, _PALETA["TECLADO"], self.rect)
-        pygame.draw.line(tela, _PALETA["TECLADO_LINHA"], self.rect.topleft, self.rect.topright, 2)
+        pygame.draw.rect(tela, _PALETA["teclado"], self.rect)
+        pygame.draw.line(tela, _PALETA["teclado_linha"], self.rect.topleft, self.rect.topright, 2)
         for b in self.botoes:
             b.desenhar(tela)
 
