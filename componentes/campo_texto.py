@@ -32,19 +32,19 @@ class CampoTexto:
             else:
                 self.ativo = self.rect.collidepoint(ev.pos)
             return
-        
+
         if ev.type == pygame.KEYDOWN and self.ativo:
             if ev.key == pygame.K_BACKSPACE:
                 self.texto = self.texto[:-1]
-            elif (ev.unicode and len(self.texto) < self.max_len
+            """elif (ev.unicode and len(self.texto) < self.max_len
                   and (getattr(ev, "sintetico", False) or not _estado_cursor["usar_textinput"])):
                 if self.so_numero:
                     if ev.unicode in "0123456789,." and self.cabe(self.texto + ev.unicode):
                         self.texto += ev.unicode
                 elif ev.unicode.isprintable() and self.cabe(self.texto + ev.unicode):
                     self.texto += ev.unicode
-            return
-        
+            return"""
+
         if ev.type == getattr(pygame, "TEXTINPUT", None) and self.ativo:
             if not self.so_numero:               # teclado do sistema (celular)
                 candidato = (self.texto + ev.text)[: self.max_len]
