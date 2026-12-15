@@ -57,6 +57,7 @@ class App:
 
     def __init__(self, caminho_dados: str | Path | None = None):
         pygame.init()
+        pygame.key.set_repeat(400, 50)
         pygame.display.set_caption("Pythagora")
         self.movel = configuracao.eh_android()
         self.caminho_dados = caminho_dados or configuracao.caminho_padrao()
