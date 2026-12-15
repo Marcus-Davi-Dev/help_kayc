@@ -1675,7 +1675,7 @@ class TecladoVirtual:
     def __init__(self, app: App):
         self.app = app
         self.rect = pygame.Rect(0, ALTURA_JANELA - RODAPE - self.ALTURA, LARGURA_JANELA, self.ALTURA)
-        self.botoes = []
+        self.botoes: list[Botao] = []
         for l, linha in enumerate(self.TECLAS):          # [2]
             for c, rotulo in enumerate(linha):
                 cor = {"OK": "verde", "Apagar": "laranja", "Próx.": "cinza"}.get(rotulo, "azul")
