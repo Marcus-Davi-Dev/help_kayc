@@ -1,18 +1,5 @@
 # -*- coding: utf-8 -*-
-import math
-import random
-import pygame
-
-import configuracao
-import logica
-import progresso
-import tema
-from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
-                    eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
-                    lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
-from componentes import Botao, CampoTexto, alternar_foco
+from logica import calcular_razoes, formatar_numero, lados_por_angulo
 from telas.calculadora import TelaCalculadora
 
 
@@ -46,8 +33,3 @@ class TelaTrigonometria(TelaCalculadora):
             (f"Cateto adjacente = h·cos({fn(angulo, 1)}°) = {fn(adjacente)}", "texto", False)],
             "tri": dict(oposto=oposto, adjacente=adjacente, rot_op=fn(oposto),
                         rot_adj=fn(adjacente), rot_hip=fn(h), theta=angulo)}, ""
-
-
-# ---------------------------------------------------------------------
-# TELA: TABELA DE ÂNGULOS NOTÁVEIS (matriz)
-# ---------------------------------------------------------------------

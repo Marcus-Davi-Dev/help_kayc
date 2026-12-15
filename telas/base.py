@@ -1,18 +1,11 @@
 # -*- coding: utf-8 -*-
-import math
-import random
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 import pygame
 
-import configuracao
-import logica
-import progresso
-import tema
-from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
-                    eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
-                    lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
-from componentes import Botao, CampoTexto, alternar_foco
+if TYPE_CHECKING:
+    from main import App
 
 
 class Tela:
@@ -22,7 +15,7 @@ class Tela:
     def __init__(self, app: App):
         self.app = app
 
-    def evento(self, ev: pygame.Event):
+    def evento(self, ev: pygame.event.Event):
         pass
 
     def desenhar(self, tela: pygame.Surface):
@@ -35,8 +28,3 @@ class Tela:
             if c is not None and c.ativo:
                 return c
         return None
-
-
-# ---------------------------------------------------------------------
-# TELA: NOME DO ESTUDANTE
-# ---------------------------------------------------------------------

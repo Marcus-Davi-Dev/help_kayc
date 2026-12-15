@@ -1,19 +1,21 @@
 # -*- coding: utf-8 -*-
-import math
-import random
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 import pygame
 
 import configuracao
-import logica
 import progresso
-import tema
-from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
-                    eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
-                    lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
-from componentes import Botao, CampoTexto, alternar_foco
+from util_desenho import (
+    ALT_BOTAO, ALT_CAMPO, RAIO_CARTAO, _PALETA, _estado_cursor, agora,
+    andamento, caixa, desenhar_barra_xp, escrever, escrever_ajustado, fonte,
+    lerp_cor, quebrar_texto,
+)
+from componentes import Botao, CampoTexto
 from telas.base import Tela
+
+if TYPE_CHECKING:
+    from main import App
 
 
 class TelaPerfil(Tela):
@@ -24,14 +26,15 @@ class TelaPerfil(Tela):
     def __init__(self, app: App):
         super().__init__(app)
         self.t0 = agora()
-        self.campo = CampoTexto((190, 148, 260, ALT_CAMPO), "Nome ou apelido", False, 20, dica="Seu nome")
+        self.campo = CampoTexto((190, 148, 260, ALT_CAMPO), "Nome ou apelido", False,
+                                configuracao.TAMANHO_MAX_NOME, dica="Seu nome")
         self.campo.texto = app.dados.nome
         self.btn_salvar = Botao((462, 148, 110, ALT_BOTAO), "Salvar", "azul")
         self.aviso, self.aviso_cor, self.t_aviso = "", "texto", -10.0
 
     def salvar_nome(self):
-        nome = self.campo.texto.strip()
-        if nome == "":                                   # [1]
+        nome = self.campo.texto.strip()[:configuracao.TAMANHO_MAX_NOME]
+        if nome == "":
             self.aviso, self.aviso_cor = "Digite um nome ou apelido.", "vermelho"
         else:
             self.app.nome = nome
@@ -39,16 +42,16 @@ class TelaPerfil(Tela):
             self.aviso, self.aviso_cor = "Nome salvo!", "verde"
         self.t_aviso = agora()
 
-    def evento(self, ev: pygame.Event):
+    def evento(self, ev: pygame.event.Event):
         self.campo.evento(ev)
         if self.btn_salvar.clicou(ev):
             self.salvar_nome()
-        elif ev.type == pygame.KEYDOWN and ev.key == pygame.K_RETURN and self.campo.ativo:
+        elif ev.type == pygame.KEYDOWN and ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and self.campo.ativo:
             self.salvar_nome()
 
     def estatisticas(self):
         d = self.app.dados
-        taxa = d.acertos / d.respondidas * 100 if d.respondidas else 0
+        taxa = d.acertos / d.respondidas * 100 if d.respondidas else 0.0
         return [("Questões respondidas", d.respondidas, ""), ("Acertos", d.acertos, ""),
                 ("Taxa de acerto", taxa, "%"), ("Quizzes concluídos", len(d.historico), "")]
 
@@ -57,7 +60,6 @@ class TelaPerfil(Tela):
         xp = self.app.xp_exibido
         p = progresso.progresso(int(xp))
 
-        # --- painel do jogador -------------------------------------------------
         caixa(tela, pygame.Rect(40, 92, 560, 250), _PALETA["painel"], RAIO_CARTAO)
         pygame.draw.circle(tela, _PALETA["xp"], (110, 172), 44)
         escrever(tela, (d.nome or "?")[:1].upper(), 46, _PALETA["texto_sobre_xp"], (110, 172), True, "centro")
@@ -66,12 +68,13 @@ class TelaPerfil(Tela):
         self.campo.desenhar(tela)
         self.btn_salvar.desenhar(tela)
         t = agora() - self.t_aviso
-        if self.aviso and t < 2.5:                       # aviso que desaparece suavemente
+        if self.aviso and t < 2.5:
             _estado_cursor["animando"] = True
             cor = lerp_cor(self.aviso_cor, _PALETA["painel"], round(max(0.0, (t - 1.8) / 0.7) * 6) / 6)
             escrever(tela, self.aviso, 17, cor, (192, 216), True)
         r = escrever(tela, f"Nível {p.nivel}", 32, _PALETA["titulo"], (190, 252), True)
-        escrever(tela, "· " + progresso.titulo_do_nivel(p.nivel), 22, _PALETA["cinza"], (r.right + 12, 254))
+        escrever_ajustado(tela, "· " + progresso.titulo_do_nivel(p.nivel), 22, _PALETA["cinza"],
+                          (r.right + 12, 254), max(40, 580 - (r.right + 12)))
         desenhar_barra_xp(tela, pygame.Rect(64, 284, 512, 26), xp)
         if p.xp_necessario:
             faltam = progresso.xp_para_nivel(p.nivel + 1) - int(xp)
@@ -79,20 +82,19 @@ class TelaPerfil(Tela):
         else:
             escrever(tela, "Você chegou ao nível máximo!", 17, _PALETA["cinza"], (64, 326))
 
-        # --- estatísticas (contagem animada na entrada) ------------------------
         caixa(tela, pygame.Rect(40, 360, 560, 300), _PALETA["painel"], RAIO_CARTAO)
         escrever(tela, "Estatísticas", 22, _PALETA["titulo"], (64, 386), True)
         for i, (rotulo, valor, sufixo) in enumerate(self.estatisticas()):
             x, y = 64 + (i % 2) * 272, 410 + (i // 2) * 126
             caixa(tela, pygame.Rect(x, y, 240, 108), _PALETA["painel_sutil"], 14, com_sombra=False)
             mostrado = valor * andamento(self.t0, 0.7, 0.08 * i)
-            texto = f"{int(mostrado)}{sufixo}" if valor or sufixo == "" else "—"
             if sufixo == "%" and not d.respondidas:
                 texto = "—"
+            else:
+                texto = f"{round(mostrado)}{sufixo}"
             escrever(tela, texto, 40, self.CORES_ESTAT[i], (x + 20, y + 44), True)
             escrever(tela, rotulo, 17, _PALETA["cinza"], (x + 20, y + 84))
 
-        # --- como ganhar XP + próximos níveis ----------------------------------
         caixa(tela, pygame.Rect(620, 92, 340, 568), _PALETA["painel"], RAIO_CARTAO)
         escrever(tela, "Como ganhar XP", 22, _PALETA["titulo"], (644, 118), True)
         for k, (nivel, cor) in enumerate((("Fácil", _PALETA["verde"]), ("Médio", _PALETA["laranja"]), ("Difícil", _PALETA["vermelho"]))):
@@ -110,5 +112,3 @@ class TelaPerfil(Tela):
             escrever(tela, f"Nível {n}", 20, _PALETA["texto"], (644, y), True)
             escrever(tela, f"{progresso.xp_para_nivel(n)} XP", 20, _PALETA["xp"], (936, y), True, "dir")
             escrever(tela, progresso.titulo_do_nivel(n), 15, _PALETA["cinza"], (644, y + 22))
-
-

@@ -1,24 +1,20 @@
 # -*- coding: utf-8 -*-
-import math
-import random
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 import pygame
 
-import configuracao
-import logica
 import progresso
-import tema
-from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
-                    eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
-                    lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
-from componentes import Botao, CampoTexto, alternar_foco
+from util_desenho import (
+    C, T_TITULO, _PALETA, _estado_cursor, agora, andamento, animar, caixa,
+    desenhar_barra_xp, desenhar_icone, escrever, escrever_ajustado, lerp_cor, sombra,
+)
 from telas.base import Tela
 
+if TYPE_CHECKING:
+    from main import App
 
-# ---------------------------------------------------------------------
-# TELA: MENU PRINCIPAL
-# ---------------------------------------------------------------------
+
 ITENS_MENU = [
     ("1", "Teoria", "Conceitos e fórmulas", "teoria", "azul"),
     ("2", "Pitágoras", "Calculadora do teorema", "pitagoras", "verde"),
@@ -31,33 +27,34 @@ ITENS_MENU = [
 ]
 
 
-
 class TelaMenu(Tela):
     titulo = "Menu principal"
 
     def __init__(self, app: App):
         super().__init__(app)
         self.cartoes = []
-        for i, item in enumerate(ITENS_MENU):            # [2]
+        for i, item in enumerate(ITENS_MENU):
             coluna, linha = i % 4, i // 4
             rect = pygame.Rect(40 + coluna * 235, 160 + linha * 190, 215, 170)
             self.cartoes.append((rect, item))
-        self.anim = [0.0] * len(self.cartoes)            # animação de "subir" ao passar o mouse
-        self.t0 = agora()                                # início da animação de entrada
+        self.anim = [0.0] * len(self.cartoes)
+        self.t0 = agora()
         self.anim_perfil = 0.0
         self.cartao_perfil = pygame.Rect(600, 550, 360, 110)
 
-    def evento(self, ev: pygame.Event):
+    def evento(self, ev: pygame.event.Event):
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
             for rect, item in self.cartoes:
-                if rect.collidepoint(ev.pos):            # [1]
+                if rect.collidepoint(ev.pos):
                     self.app.ir(item[3])
+                    return
             if self.cartao_perfil.collidepoint(ev.pos):
                 self.app.ir("perfil")
         elif ev.type == pygame.KEYDOWN and ev.unicode:
             for _, item in self.cartoes:
-                if ev.unicode == item[0]:                # atalho pelo número
+                if ev.unicode == item[0]:
                     self.app.ir(item[3])
+                    return
             if ev.unicode.lower() == "c":
                 self.app.ir("configuracao")
             elif ev.unicode.lower() == "p":
@@ -69,19 +66,19 @@ class TelaMenu(Tela):
                  20, _PALETA["cinza"], (40, 132))
         mouse = pygame.mouse.get_pos()
         for i, (rect, (num, titulo, sub, nome, cor)) in enumerate(self.cartoes):
-            cor = C(cor)                                 # nome da cor -> RGB do tema atual
+            cor = C(cor)
             sobre = rect.collidepoint(mouse)
             self.anim[i] = animar(self.anim[i], 1.0 if sobre else 0.0)
             if sobre:
                 _estado_cursor["mao"] = True
             a = self.anim[i]
-            entrada = andamento(self.t0, 0.35, i * 0.04)         # cartões entram em sequência
+            entrada = andamento(self.t0, 0.35, i * 0.04)
             r = pygame.Rect(rect.x, rect.y - int(7 * a) + int(18 * (1 - entrada)), rect.w, rect.h)
             sombra(tela, r, 18, 12, 30 + int(22 * a))
             caixa(tela, r, _PALETA["painel"], 18, lerp_cor(_PALETA["borda_cartao"], cor, a), 3, com_sombra=False)
             pygame.draw.circle(tela, cor, (r.x + 52, r.y + 62), 34)
             desenhar_icone(tela, nome, (r.x + 52, r.y + 62), _PALETA["sobre_cor"])
-            pygame.draw.circle(tela, _PALETA["trilho"], (r.right - 28, r.y + 28), 15)       # atalho
+            pygame.draw.circle(tela, _PALETA["trilho"], (r.right - 28, r.y + 28), 15)
             escrever(tela, num, 18, _PALETA["texto"], (r.right - 28, r.y + 28), True, "centro")
             escrever_ajustado(tela, titulo, 22, _PALETA["titulo"], (r.x + 18, r.y + 122), r.w - 36, True)
             escrever_ajustado(tela, sub, 16, _PALETA["cinza"], (r.x + 18, r.y + 148), r.w - 36)
@@ -90,7 +87,6 @@ class TelaMenu(Tela):
         escrever_ajustado(tela, "seno = op/hip  ·  cosseno = adj/hip  ·  tangente = op/adj",
                           17, _PALETA["texto"], (64, 624), 500)
 
-        # cartão do perfil: nome, nível e barra de XP (clicável)
         c = self.cartao_perfil
         sobre = c.collidepoint(mouse)
         self.anim_perfil = animar(self.anim_perfil, 1.0 if sobre else 0.0)
@@ -104,8 +100,3 @@ class TelaMenu(Tela):
         escrever_ajustado(tela, f"Nível {p.nivel} · {progresso.titulo_do_nivel(p.nivel)}",
                           15, _PALETA["cinza"], (c.x + 90, c.y + 54), 250)
         desenhar_barra_xp(tela, pygame.Rect(c.x + 90, c.y + 72, 250, 20), self.app.xp_exibido)
-
-
-# ---------------------------------------------------------------------
-# TELA: TEORIA (lista de páginas, uma por vez)
-# ---------------------------------------------------------------------

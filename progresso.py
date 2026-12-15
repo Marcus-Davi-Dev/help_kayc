@@ -26,6 +26,8 @@ def custo_nivel(n: int):
 
 def xp_para_nivel(n: int):
     """XP total acumulado necessário para ALCANÇAR o nível n (nível 1 = 0 XP)."""
+    if n <= 1:
+        return 0
     return 50 * (n - 1) + 25 * (n - 1) * (n - 2) // 2
 
 

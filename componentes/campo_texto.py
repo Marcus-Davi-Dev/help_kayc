@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 import pygame
 
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
+from util_desenho import _PALETA, _estado_cursor, caixa, escrever, fonte, lerp_cor
 
 
 class CampoTexto:
@@ -24,7 +23,7 @@ class CampoTexto:
     def area_limpar(self):
         return pygame.Rect(self.rect.right - 34, self.rect.y + 8, 26, self.rect.h - 16)
 
-    def evento(self, ev: pygame.Event):
+    def evento(self, ev: pygame.event.Event):
         if ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1:
             if self.texto and self.area_limpar().collidepoint(ev.pos):   # [1]
                 self.texto = ""
@@ -36,19 +35,20 @@ class CampoTexto:
         if ev.type == pygame.KEYDOWN and self.ativo:
             if ev.key == pygame.K_BACKSPACE:
                 self.texto = self.texto[:-1]
-            """elif (ev.unicode and len(self.texto) < self.max_len
+            elif (ev.unicode and len(self.texto) < self.max_len
                   and (getattr(ev, "sintetico", False) or not _estado_cursor["usar_textinput"])):
                 if self.so_numero:
                     if ev.unicode in "0123456789,." and self.cabe(self.texto + ev.unicode):
                         self.texto += ev.unicode
                 elif ev.unicode.isprintable() and self.cabe(self.texto + ev.unicode):
                     self.texto += ev.unicode
-            return"""
+            return
 
         if ev.type == getattr(pygame, "TEXTINPUT", None) and self.ativo:
-            if not self.so_numero:               # teclado do sistema (celular)
-                candidato = (self.texto + ev.text)[: self.max_len]
-                if self.cabe(candidato):
+            if _estado_cursor["usar_textinput"] and not self.so_numero:  # teclado do sistema (celular)
+                texto_limpo = "".join(ch for ch in ev.text if ch.isprintable())
+                candidato = (self.texto + texto_limpo)[: self.max_len]
+                if candidato != self.texto and self.cabe(candidato):
                     self.texto = candidato
 
     def desenhar(self, tela: pygame.Surface):
@@ -63,6 +63,8 @@ class CampoTexto:
                 visivel = visivel[1:]                    # texto antigo longo: mostra o final
             r = escrever(tela, visivel, 24, _PALETA["texto"], (self.rect.x + 12, self.rect.centery))
             lim = self.area_limpar()
+            if lim.collidepoint(pygame.mouse.get_pos()):
+                _estado_cursor["mao"] = True
             pygame.draw.circle(tela, _PALETA["trilho"], lim.center, 11)
             cx, cy = lim.center
             pygame.draw.line(tela, _PALETA["cinza"], (cx - 4, cy - 4), (cx + 4, cy + 4), 2)
@@ -80,14 +82,11 @@ class CampoTexto:
 
 def alternar_foco(campos: list[CampoTexto], passo=1):
     """[5] Passa o foco para o próximo campo (tecla TAB)."""
+    if not campos:
+        return
     atual = -1
     for i, c in enumerate(campos):               # [2]
         if c.ativo:
             atual = i
         c.ativo = False
     campos[(atual + passo) % len(campos)].ativo = True
-
-
-# =====================================================================
-# TELAS DO OBJETO DE APRENDIZAGEM
-# =====================================================================

@@ -153,6 +153,6 @@ def salvar(dados, caminho: str | Path):
         "respondidas": dados.respondidas,
         "acertos": dados.acertos,
     }
-    temporario = caminho.with_suffix(".tmp")
+    temporario = caminho.with_name(caminho.name + ".tmp")
     temporario.write_text(json.dumps(conteudo, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(temporario, caminho)

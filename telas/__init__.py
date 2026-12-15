@@ -29,15 +29,15 @@ TELAS = {
 }
 
 DICAS = {
-    'nome':         'Digite seu nome e aperte ENTER ou clique em Continuar.',
-    'menu':         'Clique em uma atividade ou aperte 1 a 8 no teclado.',
-    'teoria':       'Navegue pelas abas para revisar as fórmulas e exemplos.',
-    'pitagoras':    'Digite dois lados conhecidos e aperte ENTER (ou Calcular).',
+    'nome':          'Digite seu nome e aperte ENTER ou clique em Continuar.',
+    'menu':          'Clique em uma atividade ou aperte 1 a 7 (0 para sair) no teclado.',
+    'teoria':        'Navegue pelas abas para revisar as fórmulas e exemplos.',
+    'pitagoras':     'Digite dois lados conhecidos e aperte ENTER (ou Calcular).',
     'trigonometria': 'Informe o ângulo e um lado para descobrir os outros dois.',
-    'tabela':       'Consulte os valores exatos e decimais dos ângulos notáveis.',
-    'ternas':       'Mude o limite e explore os triângulos perfeitos.',
-    'quiz':         'Responda cada questão. Ao final, seu desempenho é salvo.',
-    'historico':    'Acompanhe sua evolução nas tentativas anteriores.',
-    'configuracao': 'Escolha o tema, a qualidade visual ou apague os dados salvos.',
-    'perfil':       'Veja seu XP, nível, estatísticas e medalhas desbloqueadas.',
+    'tabela':        'Consulte os valores exatos e decimais dos ângulos notáveis.',
+    'ternas':        'Mude o limite e explore os triângulos perfeitos.',
+    'quiz':          'Responda cada questão. Ao final, seu desempenho é salvo.',
+    'historico':     'Acompanhe sua evolução nas tentativas anteriores.',
+    'configuracao':  'Escolha o tema, a qualidade visual ou apague os dados salvos.',
+    'perfil':        'Veja seu XP, nível e estatísticas de desempenho.',
 }

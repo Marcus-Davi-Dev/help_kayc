@@ -1,19 +1,24 @@
 # -*- coding: utf-8 -*-
+from __future__ import annotations
+
 import math
 import random
+from typing import TYPE_CHECKING
 import pygame
 
-import configuracao
-import logica
 import progresso
-import tema
-from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
-                    eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
-                    lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
-from componentes import Botao, CampoTexto, alternar_foco
+from logica import BANCO_QUESTOES, formatar_numero, ler_positivo
+from util_desenho import (
+    ALT_CAMPO, COR_NIVEL, LARGURA_JANELA, T_TITULO, _PALETA, _estado_cursor,
+    agora, andamento, caixa, classificar_desempenho, desenhar_barra_xp,
+    escrever, fonte, grupo_centralizado, icone_status, lerp_cor,
+    quebrar_texto, suave_saida,
+)
+from componentes import Botao, CampoTexto
 from telas.base import Tela
+
+if TYPE_CHECKING:
+    from main import App
 
 
 class TelaQuiz(Tela):
@@ -21,7 +26,13 @@ class TelaQuiz(Tela):
 
     def __init__(self, app: App):
         super().__init__(app)
-        self.estado = "config"                           # config | pergunta | final
+        self.estado = "config"
+        self.status = "respondendo"
+        self.tentativa = 1
+        self.sorteadas = []
+        self.i = 0
+        self.acertos = 0
+        self.msg, self.msg_cor = "", "texto"
         n = len(BANCO_QUESTOES)
         x_ini = (LARGURA_JANELA - (n * 80 + (n - 1) * 20)) // 2
         self.btn_qtd = [Botao((x_ini + i * 100, 260, 80, 80), str(i + 1), "azul", tam=32)
@@ -30,23 +41,23 @@ class TelaQuiz(Tela):
         self.campo = CampoTexto(r_campo, "Sua resposta", True, 8)
         self.btn_acao = Botao(r_acao, "Responder", "azul")
         r_novo, r_hist, r_menu = grupo_centralizado([190, 190, 190], 540)
-        self.btn_novo = Botao(r_novo, "Novo quiz", "azul")                   # ação principal
+        self.btn_novo = Botao(r_novo, "Novo quiz", "azul")
         self.btn_hist = Botao(r_hist, "Meu desempenho", "cinza", contorno=True)
         self.btn_menu = Botao(r_menu, "Menu", "cinza", contorno=True)
-        self.contadas = set()          # índices de questões que JÁ contaram XP/estatística
+        self.contadas = set()
         self.xp_rodada = 0
         self.subiu_rodada = False
-        self.flutuantes = []           # textos "+XP" que sobem e somem
-        self.t_msg = -10.0             # quando a mensagem de feedback apareceu
-        self.t_erro = -10.0            # quando ocorreu o último erro (balanço do campo)
+        self.flutuantes = []
+        self.t_msg = -10.0
+        self.t_erro = -10.0
 
     def campo_ativo(self):
         if self.estado == "pergunta" and self.status == "respondendo":
             return super().campo_ativo()
         return None
 
-    def iniciar(self, n):
-        self.sorteadas = random.sample(BANCO_QUESTOES, n)      # [4] seleção na matriz
+    def iniciar(self, n: int):
+        self.sorteadas = random.sample(BANCO_QUESTOES, n)
         self.i = 0
         self.acertos = 0
         self.contadas = set()
@@ -58,18 +69,18 @@ class TelaQuiz(Tela):
 
     def nova_questao(self):
         self.tentativa = 1
-        self.status = "respondendo"                      # respondendo | acabou
-        self.msg, self.msg_cor = "", _PALETA["texto"]
+        self.status = "respondendo"
+        self.msg, self.msg_cor = "", "texto"
         self.campo.texto = ""
         self.campo.ativo = True
         self.btn_acao.texto = "Responder"
 
     def responder(self):
-        if self.status != "respondendo":                 # [1] questão encerrada: não reavalia
+        if self.status != "respondendo":
             return
-        _, resposta, dica, _ = self.sorteadas[self.i]    # desempacota a linha
+        _, resposta, dica, _ = self.sorteadas[self.i]
         valor, erro = ler_positivo(self.campo.texto, "Sua resposta")
-        if erro:                                         # [1] não gasta tentativa
+        if erro:
             self.msg, self.msg_cor = erro, "vermelho"
             self.t_msg = self.t_erro = agora()
             return
@@ -81,17 +92,17 @@ class TelaQuiz(Tela):
             acertou = True
             self.msg, self.msg_cor = "Correto! Muito bem!", "verde"
             self.status = "acabou"
-        elif self.tentativa == 1:                        # errou na 1ª
+        elif self.tentativa == 1:
             self.tentativa = 2
             self.msg, self.msg_cor = f"Quase! Dica: {dica}", "laranja"
             self.campo.texto = ""
-        else:                                            # errou na 2ª
+        else:
             self.msg = f"Resposta correta: {formatar_numero(resposta)}"
             self.msg_cor = "vermelho"
             self.status = "acabou"
         self.t_msg = agora()
         if self.msg_cor != "verde":
-            self.t_erro = self.t_msg                     # campo "balança" ao errar
+            self.t_erro = self.t_msg
         if self.status == "acabou":
             self.campo.ativo = False
             self.concluir_questao(acertou)
@@ -100,7 +111,7 @@ class TelaQuiz(Tela):
 
     def concluir_questao(self, acertou: bool):
         """[5] Registra a resposta no perfil (contadores + XP) UMA única vez por questão."""
-        if self.i in self.contadas:                      # [1] segunda barreira contra XP duplicado
+        if self.i in self.contadas:
             return
         self.contadas.add(self.i)
         dificuldade = self.sorteadas[self.i][3]
@@ -109,10 +120,10 @@ class TelaQuiz(Tela):
         if acertou:
             self.msg += f"  +{r.xp_ganho} XP"
             self.flutuantes.append((f"+{r.xp_ganho} XP", agora()))
-        if r.subiu:                                      # subiu de nível: celebra
+        if r.subiu:
             self.subiu_rodada = True
             self.app.mostrar_nivel(r.nivel_depois)
-        self.app.agendar_salvamento()                    # grava logo depois, sem escrever a cada quadro
+        self.app.agendar_salvamento()
 
     def deslocamento_erro(self):
         """[5] Balanço horizontal do campo de resposta (amortecido) após um erro."""
@@ -126,20 +137,21 @@ class TelaQuiz(Tela):
         self.i += 1
         if self.i >= len(self.sorteadas):
             self.estado = "final"
-            self.app.historico.append([self.acertos, len(self.sorteadas)])   # [4]
+            self.app.historico.append([self.acertos, len(self.sorteadas)])
             self.app.salvar()
         else:
             self.nova_questao()
 
-    def evento(self, ev: pygame.Event):
+    def evento(self, ev: pygame.event.Event):
         if self.estado == "config":
             for i, b in enumerate(self.btn_qtd):
                 if b.clicou(ev):
                     self.iniciar(i + 1)
+                    return
         elif self.estado == "pergunta":
             if self.status == "respondendo":
                 self.campo.evento(ev)
-            if self.btn_acao.clicou(ev) or (ev.type == pygame.KEYDOWN and ev.key == pygame.K_RETURN):
+            if self.btn_acao.clicou(ev) or (ev.type == pygame.KEYDOWN and ev.key in (pygame.K_RETURN, pygame.K_KP_ENTER)):
                 if self.status == "respondendo":
                     self.responder()
                 else:
@@ -179,7 +191,6 @@ class TelaQuiz(Tela):
         for k, l in enumerate(quebrar_texto(enunciado, fonte(30, True), 780)):
             escrever(tela, l, 30, _PALETA["texto"], (110, 205 + k * 42), True, "topo")
 
-        # mini barra de XP (sobe em tempo real quando a resposta está certa)
         escrever(tela, f"Nv {progresso.nivel_do_xp(int(self.app.xp_exibido))}", 18, _PALETA["titulo"], (330, 106), True)
         desenhar_barra_xp(tela, pygame.Rect(384, 96, 300, 20), self.app.xp_exibido)
 
@@ -190,7 +201,7 @@ class TelaQuiz(Tela):
         self.btn_acao.desenhar(tela)
         escrever(tela, f"Tentativa {self.tentativa} de 2", 18, _PALETA["cinza"], (920, 424), False, "dir")
 
-        for texto, t0 in list(self.flutuantes):          # "+XP" flutuante
+        for texto, t0 in list(self.flutuantes):
             t = (agora() - t0) / 1.2
             if t >= 1:
                 self.flutuantes.remove((texto, t0))
@@ -199,19 +210,20 @@ class TelaQuiz(Tela):
             cor = lerp_cor(_PALETA["xp"], _PALETA["bg"], round((t ** 2) * 8) / 8)
             escrever(tela, texto, 28, cor, (830, 432 - 56 * suave_saida(t)), True, "centro")
 
-        if self.msg:                                     # [1] feedback com entrada suave
+        if self.msg:
             p = round(andamento(self.t_msg, 0.28) * 6) / 6
             tipo = "ok" if self.msg_cor == "verde" else "alerta" if self.msg_cor == "laranja" else "erro"
             cor = lerp_cor(_PALETA["bg"], self.msg_cor, p)
             dy = int((1 - p) * 16)
-            caixa(tela, pygame.Rect(80, 466 + dy, 840, 84), lerp_cor(_PALETA["bg"], lerp_cor(_PALETA["painel"], self.msg_cor, 0.10), p),
+            caixa(tela, pygame.Rect(80, 466 + dy, 840, 84),
+                  lerp_cor(_PALETA["bg"], lerp_cor(_PALETA["painel"], self.msg_cor, 0.10), p),
                   14, cor, 3, com_sombra=False)
             icone_status(tela, tipo, (124, 508 + dy), cor, 24)
             t_anel = agora() - self.t_msg
-            if tipo == "ok" and t_anel < 0.6:            # anel que se expande no acerto
+            if tipo == "ok" and t_anel < 0.6:
                 _estado_cursor["animando"] = True
                 pygame.draw.circle(tela, lerp_cor(_PALETA["verde"], _PALETA["bg"], round(t_anel / 0.6 * 8) / 8),
-                                   (124, 508), int(24 + 70 * suave_saida(t_anel / 0.6)), 3)
+                                   (124, 508 + dy), int(24 + 70 * suave_saida(t_anel / 0.6)), 3)
             linhas = quebrar_texto(self.msg, fonte(26, True), 730)
             y0 = 508 + dy - len(linhas) * 34 / 2
             for k, l in enumerate(linhas):
@@ -234,8 +246,3 @@ class TelaQuiz(Tela):
             escrever(tela, "Você subiu de nível!", 18, _PALETA["laranja"], (LARGURA_JANELA / 2, 520), True, "centro")
         for b in (self.btn_novo, self.btn_hist, self.btn_menu):
             b.desenhar(tela)
-
-
-# ---------------------------------------------------------------------
-# TELA: HISTÓRICO DE DESEMPENHO
-# ---------------------------------------------------------------------

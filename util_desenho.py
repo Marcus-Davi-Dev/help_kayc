@@ -20,10 +20,8 @@ TOPO = 64            # altura da barra de título
 RODAPE = 30          # altura da barra de dicas (fica abaixo dos 700 px de conteúdo)
 FPS = 60
 
-# --- Cores: vêm do tema ativo (tema.py). Os nomes em MAIÚSCULAS abaixo são publicados por
-# aplicar_tema() e mudam quando o tema muda. Quem GUARDA uma cor por muito tempo (botões, mensagens)
-# deve guardar o NOME ("verde") e resolver com C() na hora de desenhar. ---
 _PALETA: dict[str, tuple[int, int, int]] = {}
+_cache_sombras: dict[tuple[int, int, int, int, int], pygame.Surface] = {}
 TEMA_ATIVO = tema.TEMA_PADRAO
 
 
@@ -38,6 +36,7 @@ def aplicar_tema(nome: str):
     TEMA_ATIVO = nome if nome in tema.TEMAS else tema.TEMA_PADRAO
     _PALETA.clear()
     _PALETA.update(tema.paleta(TEMA_ATIVO))
+    _cache_sombras.clear()
     for chave, valor in _PALETA.items():
         globals()[chave.upper()] = valor
 
@@ -45,7 +44,7 @@ def aplicar_tema(nome: str):
 aplicar_tema(tema.TEMA_PADRAO)
 
 NOMES_FONTES = "dejavusans,segoeui,arial,liberationsans,freesans,helvetica"
-_cache_fontes: dict[tuple[int, bool], pygame.Font] = {}
+_cache_fontes: dict[tuple[int, bool], pygame.font.Font] = {}
 
 
 # =====================================================================
@@ -74,10 +73,10 @@ def escrever(tela: pygame.Surface, conteudo: str, tam: int, cor: str | tuple[int
     else:
         destino = (px, py - alt / 2)
     tela.blit(superficie, destino)
-    return pygame.Rect(destino[0], destino[1], larg, alt)
+    return pygame.Rect(int(destino[0]), int(destino[1]), larg, alt)
 
 
-def _quebrar_texto(conteudo: str, f: pygame.Font, largura: float):
+def _quebrar_texto(conteudo: str, f: pygame.font.Font, largura: float):
     """[5] [3] [2] Quebra um texto em linhas que caibam em 'largura' pixels."""
     linhas = []
     for paragrafo in conteudo.split("\n"):       # [2]
@@ -97,13 +96,15 @@ def _quebrar_texto(conteudo: str, f: pygame.Font, largura: float):
 def lerp_cor(c1: str | tuple[int, int, int] | tuple[int, ...], c2: str | tuple[int, int, int] | tuple[int, ...], t: float) -> tuple[int, int, int]:
     """[5] Mistura duas cores RGB (t=0 -> c1, t=1 -> c2)."""
     t = max(0.0, min(1.0, t))
-    if (len(c1) != 3 and not isinstance(c1, str)) or (len(c2) != 3 and not isinstance(c2, str)):
-        raise ValueError
+    if (not isinstance(c1, str) and len(c1) != 3) or (not isinstance(c2, str) and len(c2) != 3):
+        raise ValueError("As cores devem ser nomes válidos ou tuplas RGB de 3 elementos.")
     c1, c2 = C(c1), C(c2)
     return (int(c1[0] + (c2[0] - c1[0]) * t), int(c1[1] + (c2[1] - c1[1]) * t), int(c1[2] + (c2[2] - c1[2]) * t))
 
 
-_cache_sombras = {}
+def _converter_alfa(sup: pygame.Surface):
+    """[5] Converte superfície com canal alfa apenas quando já existe um modo de vídeo ativo."""
+    return sup.convert_alpha() if pygame.display.get_surface() is not None else sup
 
 
 def sombra(tela: pygame.Surface, rect: pygame.Rect, raio=14, alcance=10, intensidade=34):
@@ -119,23 +120,23 @@ def sombra(tela: pygame.Surface, rect: pygame.Rect, raio=14, alcance=10, intensi
             alfa = int(intensidade * ((i + 1) / alcance) ** 2)
             r = pygame.Rect(i, i, rect.width + 2 * (alcance - i), rect.height + 2 * (alcance - i))
             pygame.draw.rect(sup, (*_PALETA["sombra"], alfa), r, border_radius=raio + alcance - i)
-        _cache_sombras[chave] = sup.convert_alpha()
+        _cache_sombras[chave] = _converter_alfa(sup)
     tela.blit(_cache_sombras[chave], (rect.x - alcance, rect.y - alcance + 4))
 
 
 def caixa(tela: pygame.Surface, rect: pygame.Rect, cor: str | tuple[int, int, int] | tuple[int, ...], raio=14, borda=None, largura_borda=2, com_sombra=None):
     """[5] Retângulo arredondado. Cartões brancos grandes ganham sombra automática."""
     rect = pygame.Rect(rect)
-    if len(cor) != 3 and not isinstance(cor, str):
-        raise ValueError
+    if not isinstance(cor, str) and len(cor) != 3:
+        raise ValueError("A cor deve ser um nome válido ou uma tupla RGB de 3 elementos.")
     cor = C(cor)
-    borda = C(borda) if borda else None
+    borda = C(borda) if borda is not None else None
     if com_sombra is None:                       # [1]
         com_sombra = cor == _PALETA["painel"] and rect.height >= 50
     if com_sombra:
         sombra(tela, rect, raio)
     pygame.draw.rect(tela, cor, rect, border_radius=raio)
-    if borda:
+    if borda is not None:
         pygame.draw.rect(tela, borda, rect, width=largura_borda, border_radius=raio)
 
 
@@ -145,26 +146,22 @@ def escurecer(cor: str | tuple[int, int, int], fator: float):
     return tuple(max(0, min(255, int(c * fator))) for c in cor)
 
 
-# Estado compartilhado entre componentes e o laço principal:
-#   mao      -> o mouse está sobre algo clicável (cursor vira mãozinha)
-#   animando -> alguma animação ainda não terminou (precisa de mais quadros)
-#   periodico-> intervalo (ms) em que a tela precisa ser redesenhada mesmo parada (cursor piscando)
-#   dt       -> segundos desde o último quadro (animações independentes do FPS)
 _estado_cursor: dict[str, bool | float] = {"mao": False, "animando": False, "periodico": 0, "dt": 1 / 60,
                   "usar_textinput": False}
 PERFIL = dict(configuracao.PERFIS["alta"])     # ajustado por App.aplicar_config()
 
 
-# --- Padrões visuais compartilhados (espaçamento, raio dos cartões, altura dos botões) ---
 RAIO_CARTAO = 18
-ALT_BOTAO = 48                   # altura padrão dos botões de ação (área de clique confortável)
-ALT_CAMPO = 48                   # altura padrão dos campos de texto (alinha com os botões ao lado)
-ESPACO_BOTOES = 16               # distância padrão entre botões de um mesmo grupo
-T_TITULO = 32                    # tamanho de fonte: título de tela
+ALT_BOTAO = 48
+ALT_CAMPO = 48
+ESPACO_BOTOES = 16
+T_TITULO = 32
 
 
 def grupo_centralizado(larguras: tuple[int, ...] | list[int], y: int, altura=ALT_BOTAO, x0=0, area=LARGURA_JANELA, espaco=ESPACO_BOTOES):
     """[5] Retângulos lado a lado, com espaçamento uniforme, centralizados na faixa [x0, x0+area]."""
+    if not larguras:
+        return []
     total = sum(larguras) + espaco * (len(larguras) - 1)
     x = x0 + (area - total) / 2
     rects: list[pygame.Rect] = []
@@ -188,6 +185,8 @@ def suave_saida(t: float):
 def andamento(t0: float, duracao: float, atraso=0.0):
     """[5] Progresso suavizado (0..1) de uma animação iniciada em t0.
     Enquanto não termina, avisa o laço principal para continuar redesenhando."""
+    if duracao <= 0:
+        return 1.0
     p = (agora() - t0 - atraso) / duracao
     if p < 1:
         _estado_cursor["animando"] = True
@@ -224,7 +223,7 @@ def renderizar(conteudo: str, tam: int, negrito: bool, cor: tuple[int, int, int]
 _cache_quebras = {}
 
 
-def quebrar_texto(conteudo: str, f: pygame.Font, largura: int):
+def quebrar_texto(conteudo: str, f: pygame.font.Font, largura: int):
     """[5] [3] Versão com cache de _quebrar_texto (o resultado só depende dos 3 argumentos)."""
     chave = (conteudo, largura, id(f))
     if chave not in _cache_quebras:
@@ -237,7 +236,6 @@ def quebrar_texto(conteudo: str, f: pygame.Font, largura: int):
 def _converter(sup: pygame.Surface):
     """[5] Converte para o formato de pixels da tela (blits muito mais rápidos)."""
     return sup.convert() if pygame.display.get_surface() is not None else sup
-
 
 
 def atualizar_cursor(mao: bool):
@@ -263,7 +261,7 @@ def escrever_ajustado(tela: pygame.Surface, conteudo: str, tam: int, cor: str | 
     return escrever(tela, conteudo, tam, cor, pos, negrito, ancora)
 
 
-def chip(tela: pygame.Surface, conteudo: str, tam: int, cor: str | tuple[int, int, int], pos: tuple[int, int], ancora="centro"):
+def chip(tela: pygame.Surface, conteudo: str, tam: int, cor: str | tuple[int, int, int], pos: tuple[float, float], ancora="centro"):
     """[5] Etiqueta (texto dentro de uma caixinha branca com borda colorida)."""
     if not conteudo:
         return
@@ -296,14 +294,15 @@ def desenhar_barra_xp(tela: pygame.Surface, rect: pygame.Rect, xp: float, com_te
     O texto é desenhado em duas cores recortadas: escuro sobre o âmbar e cor de texto sobre o trilho."""
     p, frac = fracao_xp(xp)
     caixa(tela, rect, _PALETA["trilho"], rect.h // 2, _PALETA["borda_suave"], 1, com_sombra=False)
-    larg = max(rect.h, int(rect.w * frac)) if frac > 0 else 0
+    larg = min(rect.w, max(rect.h, int(rect.w * frac))) if frac > 0 else 0
     if larg:
         caixa(tela, pygame.Rect(rect.x, rect.y, larg, rect.h), _PALETA["xp"], rect.h // 2, com_sombra=False)
-        pygame.draw.line(tela, _PALETA["xp_brilho"], (rect.x + rect.h // 2, rect.y + 3),
-                         (rect.x + larg - rect.h // 2, rect.y + 3), 2)         # brilho
+        if larg > rect.h:
+            pygame.draw.line(tela, _PALETA["xp_brilho"], (rect.x + rect.h // 2, rect.y + 3),
+                             (rect.x + larg - rect.h // 2, rect.y + 3), 2)         # brilho
     if com_texto and rect.h >= 16:
         if p.xp_necessario:
-            texto = f"{int(xp) - progresso.xp_para_nivel(p.nivel)} / {p.xp_necessario} XP"
+            texto = f"{p.xp_no_nivel} / {p.xp_necessario} XP"
         else:
             texto = "Nível máximo"
         tam = max(11, rect.h - 8)
@@ -383,9 +382,6 @@ def desenhar_icone(tela: pygame.Surface, nome: str, centro: tuple[float, float],
                           [(cx + s - 8, cy - 8), (cx + s, cy), (cx + s - 8, cy + 8)], 3)
 
 
-# =====================================================================
-# CORES POR NÍVEL (cálculos, questões e classificação ficam em logica.py)
-# =====================================================================
 COR_NIVEL = {"Fácil": "verde", "Médio": "laranja", "Difícil": "vermelho"}
 COR_DESEMPENHO = {"otimo": "verde", "bom": "azul", "regular": "laranja", "baixo": "vermelho"}
 
@@ -401,6 +397,8 @@ def classificar_desempenho(acertos: int, total: int):
 # =====================================================================
 def escrever_espacado(tela: pygame.Surface, conteudo: str, tam: int, cor: str | tuple[int, int, int], centro: tuple[float, float], espaco=2, negrito=False):
     """[5] [3] Texto centralizado com espaço extra entre as letras (usado no nome e nos lemas)."""
+    if not conteudo:
+        return 0
     f = fonte(tam, negrito)
     larguras = [f.size(ch)[0] for ch in conteudo]
     total = sum(larguras) + espaco * (len(conteudo) - 1)
@@ -440,42 +438,45 @@ def desenhar_triangulo(tela: pygame.Surface, area: pygame.Rect, oposto: float, a
     """[5] Desenha um triângulo retângulo proporcional dentro de 'area'.
     O ângulo reto fica embaixo à esquerda e θ (opcional) no vértice direito.
     margens = (esquerda, direita, cima, baixo) reservadas para os rótulos."""
+    if adjacente <= 0 or oposto <= 0:
+        return
     m_esq, m_dir, m_cima, m_baixo = margens
+    larg_disp = area.width - m_esq - m_dir
+    alt_disp = area.height - m_cima - m_baixo
+    if larg_disp <= 0 or alt_disp <= 0:
+        return
     w, h = adjacente, oposto
-    # evita triângulos "achatados" demais para enxergar
     h = w * max(0.3, min(3.3, h / w))
-    esc = min((area.width - m_esq - m_dir) / w, (area.height - m_cima - m_baixo) / h)
+    esc = min(larg_disp / w, alt_disp / h)
     larg, alt = w * esc, h * esc
-    x0 = area.x + m_esq + (area.width - m_esq - m_dir - larg) / 2
-    y0 = area.y + m_cima + (area.height - m_cima - m_baixo - alt) / 2 + alt
-    A, B, C = (x0, y0), (x0 + larg, y0), (x0, y0 - alt)
+    x0 = area.x + m_esq + (larg_disp - larg) / 2
+    y0 = area.y + m_cima + (alt_disp - alt) / 2 + alt
+    A, B, Ce = (x0, y0), (x0 + larg, y0), (x0, y0 - alt)
 
-    pygame.draw.polygon(tela, _PALETA["tri_fundo"], [A, B, C])
-    pygame.draw.polygon(tela, _PALETA["tri_linha"], [A, B, C], 3)
+    pygame.draw.polygon(tela, _PALETA["tri_fundo"], [A, B, Ce])
+    pygame.draw.polygon(tela, _PALETA["tri_linha"], [A, B, Ce], 3)
 
     q = 16                                       # marca do ângulo reto
     pygame.draw.lines(tela, _PALETA["marcador"], False,
                       [(x0 + q, y0), (x0 + q, y0 - q), (x0, y0 - q)], 2)
 
-    # rótulos dos lados, em etiquetas para facilitar a leitura
     chip(tela, rot_adj, tam_fonte, _PALETA["azul_esc"], (x0 + larg / 2, y0 + 30), "centro")
     chip(tela, rot_op, tam_fonte, _PALETA["verde"], (x0 - 14, y0 - alt / 2), "dir")
-    mx, my = (B[0] + C[0]) / 2, (B[1] + C[1]) / 2
-    vx, vy = C[0] - B[0], C[1] - B[1]
+    mx, my = (B[0] + Ce[0]) / 2, (B[1] + Ce[1]) / 2
+    vx, vy = Ce[0] - B[0], Ce[1] - B[1]
     comp = math.hypot(vx, vy)
     nx, ny = vy / comp, -vx / comp               # normal da hipotenusa
     if nx * (mx - x0) + ny * (my - y0) < 0:      # [1] aponta para fora
         nx, ny = -nx, -ny
     desloc = 24 + len(rot_hip) * tam_fonte * 0.28
     chip(tela, rot_hip, tam_fonte, _PALETA["laranja"], (mx + nx * desloc, my + ny * desloc), "centro")
-    for ponto in (A, B, C):                      # [2] vértices
+    for ponto in (A, B, Ce):                     # [2] vértices
         pygame.draw.circle(tela, _PALETA["tri_linha"], (int(ponto[0]), int(ponto[1])), 5)
 
-    # arco do ângulo θ no vértice B
     if theta is not None:                        # [1]
         visual = math.atan2(alt, larg)
         raio = min(42, larg * 0.5, alt * 0.9)
-        arco = pygame.Rect(B[0] - raio, B[1] - raio, 2 * raio, 2 * raio)
+        arco = pygame.Rect(int(B[0] - raio), int(B[1] - raio), int(2 * raio), int(2 * raio))
         pygame.draw.arc(tela, _PALETA["roxo"], arco, math.pi - visual, math.pi, 4)
         rotulo = rot_theta if rot_theta is not None else f"θ = {formatar_numero(theta, 1)}°"
         if rotulo:
@@ -508,7 +509,7 @@ def desenhar_quadrados(tela: pygame.Surface, area: pygame.Rect):
 # COMPONENTES DE INTERFACE  [5]
 # =====================================================================
 
-def desenhar_blocos(tela: pygame.Surface, blocos: tuple[str, str], x: float, y: float, larg: int):
+def desenhar_blocos(tela: pygame.Surface, blocos: list[tuple[str, str]], x: float, y: float, larg: int):
     """[5] [2] Desenha uma lista de blocos de texto: ('p', parágrafo) ou ('f', fórmula)."""
     for tipo, conteudo in blocos:
         if tipo == "p":
@@ -517,7 +518,7 @@ def desenhar_blocos(tela: pygame.Surface, blocos: tuple[str, str], x: float, y: 
                 y += 30
             y += 12
         else:
-            r = pygame.Rect(x, y, larg, 56)
+            r = pygame.Rect(int(x), int(y), larg, 56)
             caixa(tela, r, _PALETA["dica_fundo"], 12, _PALETA["laranja"])
             tam = 30
             while fonte(tam, True).size(conteudo)[0] > larg - 24 and tam > 14:
@@ -527,7 +528,6 @@ def desenhar_blocos(tela: pygame.Surface, blocos: tuple[str, str], x: float, y: 
     return y
 
 
-# [4] Lista de páginas: cada item é um dicionário com título, blocos e visual
 PAGINAS_TEORIA = [
     {"titulo": "Triângulo retângulo",
      "blocos": [("p", "É o triângulo que possui um ângulo de 90°."),
@@ -554,5 +554,3 @@ PAGINAS_TEORIA = [
                 ("p", "Com hipotenusa 1, o cateto oposto vale sen θ e o adjacente vale cos θ.")],
      "visual": "conexao"},
 ]
-
-

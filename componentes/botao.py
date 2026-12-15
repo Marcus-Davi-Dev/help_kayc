@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 import pygame
 
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
+from util_desenho import (
+    C, _PALETA, _estado_cursor, animar, caixa, desenhar_icone, escrever,
+    escurecer, fonte, lerp_cor,
+)
 
 
 class Botao:
@@ -12,8 +14,10 @@ class Botao:
     'cor' e 'cor_texto' são NOMES de cor do tema (ou RGB) e são resolvidos a cada quadro,
     por isso o botão acompanha a troca de tema na hora. 'icone' opcional: "sol" ou "lua"."""
 
-    def __init__(self, rect: tuple[int, int, int, int] | pygame.Rect, texto: str, cor: str | tuple[int, int, int] ="azul", cor_texto: str | tuple[int, int, int] | None = None, tam=22,
-                 ativo=True, contorno=False, icone=None):
+    def __init__(self, rect: tuple[int, int, int, int] | pygame.Rect, texto: str,
+                 cor: str | tuple[int, int, int] = "azul",
+                 cor_texto: str | tuple[int, int, int] | None = None,
+                 tam=22, ativo=True, contorno=False, icone=None):
         self.rect = pygame.Rect(rect)
         self.texto = texto
         self.cor = cor
@@ -65,8 +69,6 @@ class Botao:
             centro_x = face.centerx + reserva / 2 - 6
         escrever(tela, self.texto, tam, cor_txt, (centro_x, face.centery), True, "centro")
 
-    def clicou(self, ev: pygame.Event):
+    def clicou(self, ev: pygame.event.Event):
         return (ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1
                 and self.ativo and self.rect.collidepoint(ev.pos))
-
-

@@ -1,19 +1,18 @@
 # -*- coding: utf-8 -*-
-import math
-import random
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 import pygame
 
-import configuracao
-import logica
-import progresso
-import tema
-from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
-                    eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
-                    lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
-from componentes import Botao, CampoTexto, alternar_foco
+from util_desenho import (
+    LARGURA_JANELA, RAIO_CARTAO, _PALETA, caixa, escrever, fonte,
+    grupo_centralizado, quebrar_texto,
+)
+from componentes import Botao
 from telas.base import Tela
+
+if TYPE_CHECKING:
+    from main import App
 
 
 class TelaConfig(Tela):
@@ -39,7 +38,7 @@ class TelaConfig(Tela):
             y = 108 + i * 92
             botoes = [Botao((380 + j * 170, y, 160, 48), nome, "azul", tam=20)
                       for j, (nome, _) in enumerate(itens)]
-            if chave == "tema":                          # ícone + rótulo indicam o tema de cada botão
+            if chave == "tema":
                 for botao, (_, valor) in zip(botoes, itens):
                     botao.icone = "sol" if valor == "claro" else "lua"
             self.grupos.append((rotulo, chave, itens, descricao, botoes, y))
@@ -48,15 +47,17 @@ class TelaConfig(Tela):
         self.btn_apagar = Botao(r_apagar, "Apagar histórico", "vermelho", contorno=True)
         self.confirmar_apagar = False
 
-    def evento(self, ev: pygame.Event):
+    def evento(self, ev: pygame.event.Event):
         for _, chave, itens, _, botoes, _ in self.grupos:
             for botao, (_, valor) in zip(botoes, itens):
                 if botao.clicou(ev):
+                    self.confirmar_apagar = False
                     self.app.mudar_config(chave, valor)
+                    return
         if self.btn_nome.clicou(ev):
             self.app.ir("nome")
         elif self.btn_apagar.clicou(ev):
-            if self.confirmar_apagar:                    # [1] confirmação em dois cliques
+            if self.confirmar_apagar:
                 self.app.apagar_historico()
             self.confirmar_apagar = not self.confirmar_apagar
         elif ev.type == pygame.MOUSEBUTTONDOWN:
@@ -65,7 +66,7 @@ class TelaConfig(Tela):
     def desenhar(self, tela: pygame.Surface):
         caixa(tela, pygame.Rect(40, 92, 920, 456), _PALETA["painel"], RAIO_CARTAO)
         cfg = self.app.dados.config
-        for rotulo, chave, itens, descricao, botoes, y in self.grupos:   # [2]
+        for rotulo, chave, itens, descricao, botoes, y in self.grupos:
             escrever(tela, rotulo, 22, _PALETA["titulo"], (64, y + 16), True)
             for k, linha in enumerate(quebrar_texto(descricao, fonte(15), 290)[:3]):
                 escrever(tela, linha, 15, _PALETA["cinza"], (64, y + 42 + k * 18), False, "topo")
@@ -84,4 +85,3 @@ class TelaConfig(Tela):
             escrever(tela, linha, 15, _PALETA["cinza"], (LARGURA_JANELA / 2, 626 + k * 18), False, "centro")
         escrever(tela, "Pythagora  ·  Aprenda. Resolva. Evolua.", 15, _PALETA["azul_esc"],
                  (LARGURA_JANELA / 2, 676), True, "centro")
-

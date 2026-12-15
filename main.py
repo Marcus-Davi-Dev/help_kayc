@@ -6,31 +6,11 @@ Teorema de Pitágoras e Trigonometria no Triângulo Retângulo
 Disciplina: Matemática | Público: 8º e 9º anos do Ensino Fundamental
 Linguagem: Python 3  |  Biblioteca: pygame
 =====================================================================
-
-COMO EXECUTAR:
-    pip install pygame
-    python main.py   (ou dois cliques no arquivo .pyw, no Windows)
-
-Toda a lógica matemática do programa original (subprogramas de cálculo,
-matriz de questões, ternas, tabela de ângulos notáveis, histórico) foi
-mantida. O que mudou foi a camada de entrada/saída: no lugar de
-input()/print() agora existem telas, botões, campos de texto e desenhos
-do triângulo.
-
-MAPA DAS ESTRUTURAS OBRIGATÓRIAS:
-  [1] CONDICIONAIS (if/elif/else) ....... validações, eventos, quiz, mensagens
-  [2] REPETIÇÃO (while/for) ............. laço principal, tabelas, ternas, quiz
-  [3] STRINGS ........................... formatação de números, rótulos, campos
-  [4] LISTAS / MATRIZES ................. banco de questões, ternas, tabela de
-                                          ângulos notáveis, histórico
-  [5] SUBPROGRAMAS (funções/classes) .... todas as funções e classes abaixo
-
-TECLAS ÚTEIS: TAB (próximo campo) | ENTER (confirmar) | ESC (voltar ao menu)
-=====================================================================
 """
 
 import logging
 import math
+from pathlib import Path
 import random
 
 import pygame
@@ -39,21 +19,22 @@ import configuracao
 import logica
 import progresso
 import tema
+import util_desenho
 from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
                     eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
                     lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
 
 LOG = configuracao.LOG
 
-
 from util_desenho import *
-from util_desenho import _PALETA, _cache_sombras, _converter, _estado_cursor
+from util_desenho import _PALETA, _cache_sombras, _converter, _converter_alfa, _estado_cursor
 from componentes import Botao, CampoTexto, alternar_foco
 from telas import (
     DICAS, TELAS, Tela, TelaCalculadora, TelaConfig, TelaHistorico,
     TelaMenu, TelaNome, TelaPerfil, TelaPitagoras, TelaQuiz,
     TelaTabela, TelaTeoria, TelaTernas, TelaTrigonometria,
 )
+
 
 def _eventos(*nomes: str):
     """[5] Conjunto de tipos de evento que existem nesta versão do pygame."""
@@ -64,8 +45,8 @@ EV_FOCO_PERDIDO = _eventos("WINDOWFOCUSLOST", "APP_WILLENTERBACKGROUND")
 EV_FOCO_GANHO = _eventos("WINDOWFOCUSGAINED", "APP_DIDENTERFOREGROUND")
 EV_TOQUE = _eventos("FINGERDOWN")
 
-IDLE_FPS = 20                # quando nada muda na tela, o laço só verifica eventos
-FPS_SEGUNDO_PLANO = 5        # janela sem foco / app em segundo plano
+IDLE_FPS = 20
+FPS_SEGUNDO_PLANO = 5
 
 LEGENDA_CABECALHO = {"menu": "MENU PRINCIPAL"}
 TITULOS_ESPECIAIS = {"menu": "Pythagora"}
@@ -74,14 +55,14 @@ TITULOS_ESPECIAIS = {"menu": "Pythagora"}
 class App:
     """[5] Controla a janela, a tela atual, as configurações e os dados salvos."""
 
-    def __init__(self, caminho_dados: str | None = None):
+    def __init__(self, caminho_dados: str | Path | None = None):
         pygame.init()
         pygame.display.set_caption("Pythagora")
         self.movel = configuracao.eh_android()
         self.caminho_dados = caminho_dados or configuracao.caminho_padrao()
         self.dados = configuracao.carregar(self.caminho_dados, self.movel)
-        self.historico = self.dados.historico            # mesma lista: o que entra aqui é salvo
-        try:                                             # janela redimensionável e escalável
+        self.historico = self.dados.historico
+        try:
             self.janela = pygame.display.set_mode((LARGURA_JANELA, ALTURA_JANELA),
                                                   pygame.SCALED | pygame.RESIZABLE)
         except (pygame.error, AttributeError):
@@ -89,18 +70,18 @@ class App:
         self.relogio = pygame.time.Clock()
         self.rodando = True
         self.em_foco = True
-        self.sujo = True                                 # precisa redesenhar?
+        self.sujo = True
         self.viu_toque = False
         self.texto_ativo = False
         self.tela_cheia_atual = False
         self.fade = 0
         self.cursor_mao = False
         self.veu = None
-        self.anterior = None             # quadro da tela anterior (transição suave)
-        self.rect_chip = None            # etiqueta do jogador no cabeçalho (abre o perfil)
-        self.xp_exibido = float(self.dados.xp)   # XP mostrado nas barras (anima até o valor real)
-        self.nivel_anim = None           # banner de "subiu de nível"
-        self.salvar_em = None            # salvamento adiado (evita gravar a cada resposta)
+        self.anterior = None
+        self.rect_chip = None
+        self.xp_exibido = float(self.dados.xp)
+        self.nivel_anim = None
+        self.salvar_em = None
         self.faixa_cabecalho = None
         self.sombra_cabecalho = None
         self.btn_menu = Botao((0, 10, 130, 44), "← Menu", "laranja", tam=20)
@@ -151,9 +132,8 @@ class App:
     def aplicar_config(self):
         cfg = self.dados.config
         PERFIL.update(configuracao.PERFIS[cfg.qualidade])
-        if TEMA_ATIVO != cfg.tema or not getattr(self, "tema_pronto", False):
-            aplicar_tema(cfg.tema)                       # troca imediata, sem reiniciar
-            _cache_sombras.clear()                       # sombra depende da cor do tema
+        if util_desenho.TEMA_ATIVO != cfg.tema or not getattr(self, "tema_pronto", False):
+            aplicar_tema(cfg.tema)
             self.faixa_cabecalho = gradiente_vertical(LARGURA_JANELA, TOPO, _PALETA["cab_topo"], _PALETA["cab_base"])
             self.sombra_cabecalho = self.criar_sombra_cabecalho()
             self.veu = None
@@ -161,8 +141,14 @@ class App:
             self.tema_pronto = True
         self.fundo = self.criar_fundo()
         if cfg.tela_cheia != self.tela_cheia_atual:
-            pygame.display.toggle_fullscreen()
-            self.tela_cheia_atual = cfg.tela_cheia
+            try:
+                if pygame.display.toggle_fullscreen():
+                    self.tela_cheia_atual = cfg.tela_cheia
+                else:
+                    cfg.tela_cheia = self.tela_cheia_atual
+            except pygame.error as erro:
+                LOG.warning("Não foi possível alternar tela cheia: %s", erro)
+                cfg.tela_cheia = self.tela_cheia_atual
         self.sujo = True
 
     def mudar_config(self, chave: str, valor):
@@ -172,7 +158,7 @@ class App:
 
     def alternar_tema(self):
         """[5] Claro <-> escuro na hora (sem reiniciar); a escolha é salva em dados.json."""
-        self.mudar_config("tema", tema.alternar(TEMA_ATIVO))
+        self.mudar_config("tema", tema.alternar(util_desenho.TEMA_ATIVO))
 
     def apagar_historico(self):
         self.dados.historico.clear()
@@ -181,9 +167,9 @@ class App:
     def criar_sombra_cabecalho(self):
         """[5] Faixa translúcida sob o cabeçalho (cor da sombra depende do tema)."""
         sup = pygame.Surface((LARGURA_JANELA, 8), pygame.SRCALPHA)
-        for i in range(8):                               # [2]
+        for i in range(8):
             pygame.draw.line(sup, (*_PALETA["sombra"], int(45 * (1 - i / 8) ** 2)), (0, i), (LARGURA_JANELA, i))
-        return sup.convert_alpha()
+        return _converter_alfa(sup)
 
     def criar_fundo(self):
         """[5] [1] Fundo pré-renderizado UMA vez; o perfil de qualidade escolhe o estilo."""
@@ -204,11 +190,11 @@ class App:
 
     # ----- navegação -------------------------------------------------
     def ir(self, chave: str):
-        if chave == "sair":                              # [1]
+        if chave == "sair":
             self.encerrar()
             return
         if PERFIL["fade"] and getattr(self, "tela_atual", None) is not None:
-            self.anterior = self.janela.copy()           # guarda o quadro atual p/ a transição
+            self.anterior = self.janela.copy()
         self.chave = chave
         self.tela_atual = TELAS[chave](self)
         self.fade = 255 if PERFIL["fade"] else 0
@@ -226,15 +212,15 @@ class App:
             self.botoes_cab.append(self.btn_menu)
         if self.chave not in ("nome", "configuracao"):
             self.botoes_cab.append(self.btn_config)
-        self.botoes_cab.append(self.btn_tema)            # tema: acessível em todas as telas
+        self.botoes_cab.append(self.btn_tema)
         x = LARGURA_JANELA - 20
-        for b in self.botoes_cab:                        # [2]
+        for b in self.botoes_cab:
             b.rect.x = x - b.rect.w
             x = b.rect.x - 12
         self.borda_chip = x
 
     # ----- entrada ---------------------------------------------------
-    def clicou_cabecalho(self, ev: pygame.Event):
+    def clicou_cabecalho(self, ev: pygame.event.Event):
         for b in self.botoes_cab:
             if b.clicou(ev):
                 if b is self.btn_menu:
@@ -244,25 +230,25 @@ class App:
                 else:
                     self.alternar_tema()
                 return True
-        r = self.rect_chip                               # clicar no jogador abre o perfil
+        r = self.rect_chip
         if (r is not None and self.chave not in ("nome", "perfil")
                 and ev.type == pygame.MOUSEBUTTONDOWN and ev.button == 1 and r.collidepoint(ev.pos)):
             self.ir("perfil")
             return True
         return False
 
-    def tratar_evento(self, ev: pygame.Event):
+    def tratar_evento(self, ev: pygame.event.Event):
         """[5] [1] Camada de entrada única: teclado, mouse, toque, foco e ciclo de vida."""
         self.sujo = True
         tipo = ev.type
         if tipo == pygame.QUIT:
             self.encerrar()
-        elif tipo in EV_FOCO_PERDIDO:                    # perdeu o foco / foi para 2º plano
+        elif tipo in EV_FOCO_PERDIDO:
             self.em_foco = False
             self.salvar()
         elif tipo in EV_FOCO_GANHO:
             self.em_foco = True
-        elif tipo in EV_TOQUE:                           # o mouse "emulado" cuida do clique
+        elif tipo in EV_TOQUE:
             self.viu_toque = True
         elif tipo == pygame.KEYDOWN and ev.key == pygame.K_F11:
             self.mudar_config("tela_cheia", not self.dados.config.tela_cheia)
@@ -293,13 +279,12 @@ class App:
             j.blit(self.faixa_cabecalho, (0, 0))
         if self.sombra_cabecalho is not None:
             j.blit(self.sombra_cabecalho, (0, TOPO))
-        desenhar_logo(j, 38, 14, 0.5, fixo=True, formula=False)           # símbolo do Pythagora
-        # etiqueta do jogador: calculada ANTES do título para saber quanto espaço sobra para ele
+        desenhar_logo(j, 38, 14, 0.5, fixo=True, formula=False)
         self.rect_chip = None
         limite = self.borda_chip
         if self.chave != "nome":
             nome = self.nome
-            while fonte(18, True).size(nome)[0] > 150 and len(nome) > 1:  # [2] nome longo é abreviado
+            while fonte(18, True).size(nome)[0] > 150 and len(nome) > 1:
                 nome = nome[:-2] + "…"
             nivel = f"Nv {progresso.nivel_do_xp(self.dados.xp)}"
             larg_nivel = fonte(14, True).size(nivel)[0] + 16
@@ -319,9 +304,10 @@ class App:
         escrever(j, LEGENDA_CABECALHO.get(self.chave, "PYTHAGORA"), 12, _PALETA["cab_legenda"], (70, 19), True)
         titulo = TITULOS_ESPECIAIS.get(self.chave, self.tela_atual.titulo)
         if titulo is not None:
-            escrever_ajustado(j, titulo, 26, _PALETA["branco_fixo"], (70, 42), limite - 16 - 70, True)   # nunca invade a etiqueta
-        self.btn_tema.texto = tema.ROTULOS[TEMA_ATIVO]                    # indicador do tema ativo
-        self.btn_tema.icone = "sol" if TEMA_ATIVO == "claro" else "lua"
+            escrever_ajustado(j, titulo, 26, _PALETA["branco_fixo"], (70, 42), limite - 16 - 70, True)
+        tema_atual = util_desenho.TEMA_ATIVO
+        self.btn_tema.texto = tema.ROTULOS[tema_atual]
+        self.btn_tema.icone = "sol" if tema_atual == "claro" else "lua"
         for b in self.botoes_cab:
             b.desenhar(j)
 
@@ -336,9 +322,9 @@ class App:
     def mostrar_nivel(self, nivel: int):
         """[5] Dispara o banner "subiu de nível" (com poucas partículas, se a qualidade permitir)."""
         particulas = []
-        if PERFIL["fade"]:                               # [1] qualidade baixa: só o banner
-            cores = ["xp", "laranja", "azul", "verde", "roxo"]   # nomes: acompanham a troca de tema
-            for _ in range(22):                          # [2] limite fixo de partículas
+        if PERFIL["fade"]:
+            cores = ["xp", "laranja", "azul", "verde", "roxo"]
+            for _ in range(22):
                 ang = random.uniform(0, 2 * math.pi)
                 vel = random.uniform(120, 320)
                 particulas.append([500.0, TOPO + 58.0, math.cos(ang) * vel, math.sin(ang) * vel,
@@ -352,13 +338,13 @@ class App:
             return
         DURACAO = 3.2
         t = agora() - a["t0"]
-        if t >= DURACAO:                                 # terminou: libera tudo
+        if t >= DURACAO:
             self.nivel_anim = None
             return
         _estado_cursor["animando"] = True
         j = self.janela
         dt = _estado_cursor["dt"]
-        if t < 1.8:                                      # partículas (gravidade simples)
+        if t < 1.8:
             for q in a["particulas"]:
                 q[0] += q[2] * dt
                 q[1] += q[3] * dt
@@ -377,31 +363,31 @@ class App:
         escrever_ajustado(j, progresso.titulo_do_nivel(a["nivel"]), 24, _PALETA["branco_fixo"], (r.x + 100, r.y + 60), 300, True)
 
     def desenhar_quadro(self):
-        _estado_cursor["mao"] = False                    # os componentes preenchem durante o desenho
+        _estado_cursor["mao"] = False
         _estado_cursor["animando"] = False
         _estado_cursor["periodico"] = 0
-        self.xp_exibido = animar(self.xp_exibido, float(self.dados.xp), 5.0)   # barra de XP suave
+        self.xp_exibido = animar(self.xp_exibido, float(self.dados.xp), 5.0)
         if self.fundo is not None:
             self.janela.blit(self.fundo, (0, 0))
         self.tela_atual.desenhar(self.janela)
-        if self.fade > 0:                                # [1] transição: a tela anterior some aos poucos
+        if self.fade > 0:
             if self.anterior is not None:
                 self.anterior.set_alpha(int(self.fade))
                 self.janela.blit(self.anterior, (0, TOPO),
                                  pygame.Rect(0, TOPO, LARGURA_JANELA, ALTURA_JANELA - TOPO - RODAPE))
-            else:                                        # primeira tela: véu claro
-                if self.veu is None:                     # criado uma única vez
+            else:
+                if self.veu is None:
                     self.veu = _converter(pygame.Surface((LARGURA_JANELA, ALTURA_JANELA - TOPO - RODAPE)))
                     self.veu.fill(_PALETA["bg"])
                 self.veu.set_alpha(int(self.fade))
                 self.janela.blit(self.veu, (0, TOPO))
             self.fade = max(0, self.fade - 255 * _estado_cursor["dt"] / 0.2)
         else:
-            self.anterior = None                         # libera a memória do quadro antigo
+            self.anterior = None
         self.desenhar_cabecalho()
         self.desenhar_rodape()
-        self.desenhar_nivel()                            # por cima de tudo
-        if _estado_cursor["mao"] != self.cursor_mao:     # só troca quando muda
+        self.desenhar_nivel()
+        if _estado_cursor["mao"] != self.cursor_mao:
             self.cursor_mao = _estado_cursor["mao"]
             atualizar_cursor(self.cursor_mao)
         self.sincronizar_texto()
@@ -435,6 +421,5 @@ def main():
     App().executar()
 
 
-# Só executa o programa se o arquivo for rodado diretamente
 if __name__ == "__main__":
     main()

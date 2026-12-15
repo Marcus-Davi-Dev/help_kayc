@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
+from __future__ import annotations
+
 import math
-import random
+from typing import TYPE_CHECKING
 import pygame
 
-import configuracao
-import logica
-import progresso
-import tema
-from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
-                    eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
-                    lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
-from componentes import Botao, CampoTexto, alternar_foco
+from util_desenho import (
+    PAGINAS_TEORIA, RAIO_CARTAO, _PALETA, caixa, desenhar_blocos,
+    desenhar_quadrados, desenhar_triangulo, escrever, grupo_centralizado,
+)
+from componentes import Botao
 from telas.base import Tela
+
+if TYPE_CHECKING:
+    from main import App
 
 
 class TelaTeoria(Tela):
@@ -26,11 +26,14 @@ class TelaTeoria(Tela):
         r_ant, r_prox = grupo_centralizado([150, 150], 628, espaco=larg_pontos + 48)
         self.btn_ant = Botao(r_ant, "← Anterior", "cinza", contorno=True)
         self.btn_prox = Botao(r_prox, "Próxima →", "azul")
+        self.mudar(0)
 
     def mudar(self, passo: int):
         self.pagina = max(0, min(len(PAGINAS_TEORIA) - 1, self.pagina + passo))
+        self.btn_ant.ativo = self.pagina > 0
+        self.btn_prox.ativo = self.pagina < len(PAGINAS_TEORIA) - 1
 
-    def evento(self, ev: pygame.Event):
+    def evento(self, ev: pygame.event.Event):
         if self.btn_ant.clicou(ev):
             self.mudar(-1)
         elif self.btn_prox.clicou(ev):
@@ -38,7 +41,7 @@ class TelaTeoria(Tela):
         elif ev.type == pygame.KEYDOWN:
             if ev.key == pygame.K_LEFT:
                 self.mudar(-1)
-            elif ev.key in (pygame.K_RIGHT, pygame.K_RETURN):
+            elif ev.key in (pygame.K_RIGHT, pygame.K_RETURN, pygame.K_KP_ENTER):
                 self.mudar(1)
 
     def desenhar(self, tela: pygame.Surface):
@@ -63,15 +66,8 @@ class TelaTeoria(Tela):
                                math.cos(math.radians(ang)), "sen θ", "cos θ", "1",
                                theta=ang, rot_theta="θ")
 
-        self.btn_ant.ativo = self.pagina > 0
-        self.btn_prox.ativo = self.pagina < len(PAGINAS_TEORIA) - 1
         self.btn_ant.desenhar(tela)
         self.btn_prox.desenhar(tela)
         for i in range(len(PAGINAS_TEORIA)):             # [2] bolinhas de página
             cor = _PALETA["azul"] if i == self.pagina else _PALETA["borda_forte"]
             pygame.draw.circle(tela, cor, (500 - 12 * (len(PAGINAS_TEORIA) - 1) + i * 24, 652), 7)
-
-
-# ---------------------------------------------------------------------
-# TELAS: CALCULADORAS (Pitágoras e Trigonometria)
-# ---------------------------------------------------------------------

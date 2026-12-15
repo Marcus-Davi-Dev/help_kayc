@@ -1,18 +1,10 @@
 # -*- coding: utf-8 -*-
-import math
-import random
 import pygame
 
-import configuracao
-import logica
-import progresso
-import tema
-from logica import (BANCO_QUESTOES, calcular_cateto, calcular_hipotenusa, calcular_razoes,
-                    eh_triangulo_retangulo, formatar_numero, gerar_ternas_pitagoricas,
-                    lados_por_angulo, ler_positivo, tabela_angulos_notaveis)
-from util_desenho import *
-from util_desenho import _PALETA, _estado_cursor
-from componentes import Botao, CampoTexto, alternar_foco
+from logica import formatar_numero, tabela_angulos_notaveis
+from util_desenho import (
+    RAIO_CARTAO, _PALETA, caixa, desenhar_triangulo, escrever, fonte, quebrar_texto,
+)
 from telas.base import Tela
 
 
@@ -23,14 +15,20 @@ class TelaTabela(Tela):
         matriz = tabela_angulos_notaveis()               # [4] matriz 3x4
         cabecalho = ["Ângulo", "seno", "cosseno", "tangente"]
         x0, y0, larg_col, alt_lin = 120, 86, 190, 46
-        caixa(tela, pygame.Rect(x0, y0, larg_col * 4, alt_lin), _PALETA["tabela_cab"], 10)
+        pygame.draw.rect(tela, _PALETA["tabela_cab"], (x0, y0, larg_col * 4, alt_lin),
+                         border_top_left_radius=10, border_top_right_radius=10)
         for j, titulo in enumerate(cabecalho):           # [2]
             escrever(tela, titulo, 22, _PALETA["branco_fixo"], (x0 + j * larg_col + larg_col / 2,
                                                 y0 + alt_lin / 2), True, "centro")
         for i, linha in enumerate(matriz):               # [2] linhas
             y = y0 + (i + 1) * alt_lin
-            pygame.draw.rect(tela, _PALETA["painel"] if i % 2 == 0 else _PALETA["trilho"],
-                             (x0, y, larg_col * 4, alt_lin))
+            ultima = i == len(matriz) - 1
+            pygame.draw.rect(
+                tela, _PALETA["painel"] if i % 2 == 0 else _PALETA["trilho"],
+                (x0, y, larg_col * 4, alt_lin),
+                border_bottom_left_radius=10 if ultima else 0,
+                border_bottom_right_radius=10 if ultima else 0,
+            )
             for j, valor in enumerate(linha):            # [2] colunas
                 txt = f"{valor}°" if j == 0 else formatar_numero(valor, 4)   # [1]
                 escrever(tela, txt, 22, _PALETA["texto"], (x0 + j * larg_col + larg_col / 2,
@@ -55,8 +53,3 @@ class TelaTabela(Tela):
                 "São ângulos complementares!  O cateto oposto vale sen θ (verde) "
                 "e o adjacente vale cos θ (azul).", fonte(20), 860)):
             escrever(tela, l, 20, _PALETA["texto"], (60, 590 + i * 28), False, "topo")
-
-
-# ---------------------------------------------------------------------
-# TELA: EXPLORADOR DE TERNAS PITAGÓRICAS
-# ---------------------------------------------------------------------

@@ -8,6 +8,7 @@ original em console, apenas movido para este módulo.
 """
 import math
 
+
 def formatar_numero(valor: float, casas=2):
     """[5] [3] Converte número em texto no padrão brasileiro (vírgula decimal)."""
     texto = f"{valor:.{casas}f}"
@@ -24,6 +25,8 @@ def ler_positivo(txt: str, rotulo: str):
         valor = float(t)
     except ValueError:
         return None, "Digite apenas números (ex.: 3 ou 4,5)."
+    if not math.isfinite(valor):
+        return None, "Digite apenas números (ex.: 3 ou 4,5)."
     if valor <= 0:                               # [1]
         return None, "O valor precisa ser maior que zero."
     return valor, None
@@ -37,13 +40,15 @@ def calcular_hipotenusa(cateto_a: float, cateto_b: float):
 def calcular_cateto(hipotenusa: float, cateto_conhecido: float):
     """[5] [1] Descobre o cateto que falta: c = √(a² − b²).
     Retorna None quando o triângulo é impossível."""
-    if hipotenusa <= cateto_conhecido:
+    if hipotenusa <= 0 or cateto_conhecido <= 0 or hipotenusa <= cateto_conhecido:
         return None
     return math.sqrt(hipotenusa ** 2 - cateto_conhecido ** 2)
 
 
 def eh_triangulo_retangulo(lado1: float, lado2: float, lado3: float):
     """[5] [4] [1] Verifica se três lados formam um triângulo retângulo."""
+    if lado1 <= 0 or lado2 <= 0 or lado3 <= 0:
+        return False
     lados = sorted([lado1, lado2, lado3])        # [4] lista ordenada
     menor, medio, maior = lados
     return math.isclose(menor ** 2 + medio ** 2, maior ** 2, rel_tol=1e-9)
@@ -51,6 +56,8 @@ def eh_triangulo_retangulo(lado1: float, lado2: float, lado3: float):
 
 def calcular_razoes(cateto_oposto: float, cateto_adjacente: float):
     """[5] Hipotenusa, seno, cosseno, tangente e ângulo (em graus)."""
+    if cateto_oposto <= 0 or cateto_adjacente <= 0:
+        raise ValueError("Os catetos precisam ser maiores que zero.")
     hipotenusa = calcular_hipotenusa(cateto_oposto, cateto_adjacente)
     return {
         "hipotenusa": hipotenusa,
@@ -93,6 +100,8 @@ def tabela_angulos_notaveis():
 
 def classificar_desempenho(acertos: int, total: int):
     """[5] [1] Devolve (mensagem, nível) conforme o percentual de acertos."""
+    if total <= 0:
+        return "Vamos estudar mais um pouco? Releia a teoria.", "baixo"
     percentual = acertos / total * 100
     if percentual == 100:
         return "Excelente! Você dominou o conteúdo!", "otimo"
