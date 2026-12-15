@@ -631,7 +631,9 @@ class CampoTexto:
                 self.ativo = True
             else:
                 self.ativo = self.rect.collidepoint(ev.pos)
-        elif ev.type == pygame.KEYDOWN and self.ativo:
+            return
+        
+        if ev.type == pygame.KEYDOWN and self.ativo:
             if ev.key == pygame.K_BACKSPACE:
                 self.texto = self.texto[:-1]
             elif (ev.unicode and len(self.texto) < self.max_len
@@ -641,7 +643,9 @@ class CampoTexto:
                         self.texto += ev.unicode
                 elif ev.unicode.isprintable() and self.cabe(self.texto + ev.unicode):
                     self.texto += ev.unicode
-        elif ev.type == getattr(pygame, "TEXTINPUT", None) and self.ativo:
+            return
+        
+        if ev.type == getattr(pygame, "TEXTINPUT", None) and self.ativo:
             if not self.so_numero:               # teclado do sistema (celular)
                 candidato = (self.texto + ev.text)[: self.max_len]
                 if self.cabe(candidato):
